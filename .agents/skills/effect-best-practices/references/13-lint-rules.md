@@ -108,4 +108,4 @@ No rule checks bounded concurrency or the reason for a detached fork ([09](09-co
 | `effectRules` override `files`     | `apps/api`, `apps/cli`, `apps/desktop`, `apps/infra`, `packages/**`                                                                                                 |
 | `tagged-error-naming`              | `filePattern: \.errors\.ts$`                                                                                                                                        |
 
-Changing any of these, or turning a rule off, needs owner sign-off ([AGENTS.md](../../../../AGENTS.md)). A targeted `// oxlint-disable-next-line <rule> -- <reason>` is the escape hatch for one real boundary.
+Adding a new entry point or composition root to these lists is yours to do. Turning a rule off, or narrowing where it applies, means asking the owner first ([AGENTS.md](../../../../AGENTS.md#ask-first)). A targeted `// oxlint-disable-next-line <rule> -- <reason>` is the escape hatch for one real boundary.

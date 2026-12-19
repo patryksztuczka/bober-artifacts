@@ -47,7 +47,7 @@ Every piece of knowledge has one home, and every other mention links to it. If t
 | A module's decisions and traps the code cannot show | its module file, `internals/<context>/<module>.md`                                    |
 | Why a decision was made and what it cost            | an ADR in `internals/<context>/adr/`, or `internals/system/adr/`                      |
 | How Effect code is written                          | the [`effect-best-practices` skill](../.agents/skills/effect-best-practices/SKILL.md) |
-| Commands, where code goes, what needs sign-off      | [`AGENTS.md`](../AGENTS.md)                                                           |
+| Commands, where code goes, what to ask first        | [`AGENTS.md`](../AGENTS.md)                                                           |
 | How a user does something with the product          | its feature page, `user/<feature>.md`                                                 |
 | How to run and deploy the starter                   | `operations/`; the [README](../README.md) keeps the quickstart                        |
 | How to keep or cut a part of the starter            | the [`keep-or-cut` skill](../.agents/skills/keep-or-cut/SKILL.md)                     |

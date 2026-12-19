@@ -40,4 +40,4 @@ You own the judgement: what gets built, its shape, how it splits, and whether wh
    - A finding a reviewer reports twice against a rule a skill already states goes through the `correct` skill.
 9. **Land.** Each delegate opens its pull request with the `file-pr` skill and links it. You watch the pull requests, answer review threads or send them back to the delegate, and keep the order the slices must merge in.
 
-**Reply:** what was built; the slices, each with its playbook, its delegate's result and the steps it skipped and why; how you checked the results; the decisions still open; and the "Needs sign-off" lines AGENTS.md asks for.
+**Reply:** what was built; the slices, each with its playbook, its delegate's result and the steps it skipped and why; how you checked the results; and the decisions still open.

@@ -21,6 +21,6 @@ Order commits so a reviewer can replay the argument:
 - the failing test, then the fix;
 - the removal, then the reshape (the `principle-subtract-before-you-add` skill);
 - the scaffold, such as a schema, a port or a migration, then the feature on it;
-- a change that needs owner sign-off in its own commit (AGENTS.md).
+- a dependency change, or a migration that drops or rewrites data, in its own commit (AGENTS.md).
 
 Each commit builds and passes on its own. Commit rules are in the `babysit-git` skill.

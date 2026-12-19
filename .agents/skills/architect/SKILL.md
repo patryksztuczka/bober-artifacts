@@ -37,7 +37,7 @@ Screen every candidate against [references/design-red-flags.md](references/desig
 
 Choose the base by interface depth: the candidate that hides more decisions behind a smaller public surface, where a change that looks right from one file is right for the whole repo. Take the best parts of the other candidate into it. Write the synthesis in the rationale (below).
 
-Go straight on to implementing. Stop for the owner's approval only when the user asked for a checkpoint ("architect with checkpoint", "show me before you implement"). If the design needs something under "Needs owner sign-off" in AGENTS.md, such as a dependency, build it and flag it as that section says. A new bounded context goes through the `domain-modeling` skill first.
+Go straight on to implementing. Stop for the owner's approval only when the user asked for a checkpoint ("architect with checkpoint", "show me before you implement"). If the design needs something under "Ask first" in AGENTS.md, such as a new auth provider, ask that one question and build what does not depend on the answer. A new bounded context goes through the `domain-modeling` skill first.
 
 ## 4. Implement against the sketch
 

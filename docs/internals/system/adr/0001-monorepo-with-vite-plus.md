@@ -10,7 +10,7 @@ Vite+ (`vp`) is the one toolchain: dev server, build, Vitest, oxlint, oxfmt, the
 
 - All lint config lives in the root `vite.config.ts`; Vite+ ignores nested lint configs.
 - `pnpm verify` is the same sequence CI runs, so a green pre-push means a green pipeline, apart from integration tests.
-- Vite+ is young. Its pin moves only with owner sign-off, and a regression is worked around with a `VENDOR:` comment, not by adding a second tool.
+- Vite+ is young. Its pin is exact and moves in its own commit, and a regression is worked around with a `VENDOR:` comment, not by adding a second tool.
 
 ## Considered options
 

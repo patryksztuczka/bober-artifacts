@@ -26,6 +26,5 @@ Report back:
 - each step of your playbook as done or skipped, with the reason for each skip;
 - what you verified, the command, and its output or numbers;
 - what you could not check;
-- the pull request URL, or "none";
-- the "Needs sign-off" lines AGENTS.md asks for.
+- the pull request URL, or "none".
 ```

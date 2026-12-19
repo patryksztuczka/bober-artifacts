@@ -91,7 +91,15 @@ The owner reviews after the fact, so an agent does not wait for permission on wo
 
 ### On your own
 
-Read anything; run every command in the Commands table except `pnpm run deploy`; edit code, tests, migrations you are adding, docs and skills; add a lint rule or raise a diagnostic to `error`; start and stop the local dev stack; create branches and commits when the user asked for the change. The changes under "Needs owner sign-off" are yours to make too, flagged as that section says.
+Read anything; run every command in the Commands table except `pnpm run deploy`; edit code, tests, migrations you are adding, docs and skills; add a lint rule or raise a diagnostic to `error`; start and stop the local dev stack; create branches and commits when the user asked for the change.
+
+These are yours too. The commit body says why, and nothing waits for approval:
+
+- Adding, removing or changing the version of a dependency, at an exact version.
+- Adding an entry point or a composition root to the lint allow lists, when the task adds one.
+- A migration that drops or rewrites data, run against this checkout's local database.
+- A new ADR that supersedes an older one.
+- Raising `suppressions.baseline.json` after a suppression that carries its reason.
 
 If the repo's rules and the task disagree, do the version that keeps the rule and finish it. End your reply with the disagreement and what you recommend changing.
 
@@ -101,7 +109,8 @@ These cannot be undone with a revert, or they weaken the checks the after-the-fa
 
 - `pnpm run deploy` to a shared stage, `alchemy destroy`, and any deploy whose plan replaces or deletes a resource.
 - Running a migration that drops or rewrites data against any database but this checkout's local one.
-- Loosening a check in `.vite-hooks/`, `.github/`, `.claude/settings.json` or `.claude/hooks/`.
+- Loosening a check in `.vite-hooks/`, `.github/`, `.claude/settings.json`, `.claude/hooks/`, the lint config in `vite.config.ts` and `tools/oxlint/`, the `tsconfig.base.json` diagnostics or `knip.json`. Ask when the check is wrong. When your change fails a check that is right, fix the change.
+- Widening CORS, cookie scope, auth providers or trusted origins.
 
 ### Never
 
@@ -109,15 +118,6 @@ These cannot be undone with a revert, or they weaken the checks the after-the-fa
 - Never weaken a check to make your own change pass: no deleted or skipped test, no raised timeout, no `oxlint-disable` without a reason on the same line, no `@ts-expect-error` without one.
 - Never commit secrets, `.env*` files, generated output or customer data.
 - Never commit screenshots or recordings: a pull request shows them only as links printed by `pnpm -s pr-evidence`, and without that upload they go in the chat.
+- Never edit a migration that has been applied: migrations are append-only, so write the next one.
+- Never rewrite an ADR's decision: write a new ADR that supersedes it.
 - Never force-push, rewrite published history, merge, or deploy unless the user asks.
-
-### Needs owner sign-off
-
-The owner signs these off after the work is done, not before you start. Make each one when the task needs it, in its own commit whose body says why, and finish the task. Then list them in your final message to the user, under "Needs sign-off": one line per change, saying what changed and why. The list goes in the chat, not in the pull request description. The `code-review` skill lists changes to these paths above everything else.
-
-- Adding, removing or changing the version of a dependency.
-- Any change that loosens a check in the lint config in `vite.config.ts` and `tools/oxlint/`, `tsconfig.base.json` diagnostics, `knip.json` or `suppressions.baseline.json`, because the check is wrong and not because your change fails it.
-- Adding an entry point or a composition root to the lint allow lists.
-- A migration that drops or rewrites data. Migrations are append-only: never edit one that has been applied.
-- Changing an ADR's decision. Write a new ADR that supersedes it.
-- Widening CORS, cookie scope, auth providers or trusted origins.

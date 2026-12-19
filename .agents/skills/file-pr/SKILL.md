@@ -21,8 +21,6 @@ Write the title from the final diff, the way a commit subject tells a human what
 
 The description follows [`.github/pull_request_template.md`](../../../.github/pull_request_template.md): its Problem, Change and Verification sections, in that order. The comment under each heading says what the section holds. Write each section to that brief from the final diff, then delete the comments.
 
-The description has no sign-off section. Changes listed under "Needs owner sign-off" in AGENTS.md go to the user in your final chat message, as that section says.
-
 Upload the screenshots and recordings the Verification section shows with `pnpm -s pr-evidence <files>` ([`scripts/pr-evidence.mjs`](scripts/pr-evidence.mjs)). A recording becomes an MP4 behind a still of its last frame, because GitHub plays only videos uploaded through its own editor. The bucket is public: upload development screens with synthetic data and nothing from production. Never commit evidence.
 
 Put screenshots in a table, one row per screen, the `before` shot on the left and the `after` shot on the right, using the Markdown `pr-evidence` prints for each file. A screen that is new has `none` in the Before cell. Recordings go below the table.

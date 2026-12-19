@@ -144,8 +144,6 @@ Delete what the project will not use on day one. Lint, the type checker and the 
 - update `AGENTS.md`, `CONTEXT-MAP.md` and the pages in `docs/user/` and `docs/operations/` that describe what you cut;
 - commit the cut on its own, such as `chore: cut the web app`.
 
-Cuts touch paths that need the owner's sign-off: dependencies, the lint config, migrations that drop tables. Make them and list them under "Needs sign-off" in your final message, as `AGENTS.md` says.
-
 ### The welcome page and the beaver
 
 - [ ] Delete `apps/web/src/features/welcome/`, point the index route in `apps/web/src/app/router.tsx` at your own page, and remove the `welcome_*` messages from `apps/web/messages/*.json`.
@@ -290,4 +288,4 @@ Then:
 - [ ] `grep -rn keep-or-cut .` must print only the README's "Origin" section. Point every other link at the skill's upstream copy at `<sha>`, or drop it.
 - [ ] Run `pnpm verify` and `pnpm test:integration`, then commit, such as `chore: finish setting up the project from the template`.
 
-Then report to the owner: the name, what you kept and cut, the upstream commit, and the "Needs sign-off" list. Go on with the task they asked for.
+Then report to the owner: the name, what you kept and cut, and the upstream commit. Go on with the task they asked for.

@@ -7,7 +7,7 @@ description: House rules for Effect v4 code in this repository. Use whenever you
 
 How Effect code is written here. Each rule has an id (`errors.naming`); cite it in a review finding. The rules oxlint enforces are listed in [13](references/13-lint-rules.md), so a review spends its attention on the rest.
 
-- **Version:** `effect@4.0.7`, with `@effect/platform-node`, `@effect/sql-pg` and `@effect/vitest` on the same exact version. 4.1.0 removed `effect/Crypto`, which `alchemy@2.0.0-beta.84` imports. Bump Effect only together with Alchemy, as a dependency change that needs owner sign-off (AGENTS.md).
+- **Version:** `effect@4.0.7`, with `@effect/platform-node`, `@effect/sql-pg` and `@effect/vitest` on the same exact version. 4.1.0 removed `effect/Crypto`, which `alchemy@2.0.0-beta.84` imports. Bump Effect only together with Alchemy.
 - **Source first.** Before using an API you have not used in this repo, read it at the pinned version. Run `pnpm sources:fetch` once: it clones the tagged sources into `.repos/` (gitignored), with `.repos/effect`, `.repos/alchemy` and `.repos/better-auth` pointing at the versions in `pnpm-workspace.yaml`. Read `.repos/effect/packages/effect/src/` and its tests, and the installed `node_modules/.pnpm/effect@4.0.7/node_modules/effect/AGENTS.md` and `ai-docs/`. Blog posts and model memory are often v3 and wrong. Never invent an API; if the source does not show it, it does not exist.
 - **Principle:** features are service methods; transports stay thin. A handler decodes input, calls one service method and maps its errors. Pure work is a plain function next to the service.
 
