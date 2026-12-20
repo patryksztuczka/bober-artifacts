@@ -26,20 +26,20 @@ The starter ships the script, [`.agents/skills/file-pr/scripts/pr-evidence.mjs`]
 Once, by someone who can create buckets on the project's Cloudflare account:
 
 ```sh
-pnpm dlx wrangler@4.156.0 login
+pnpm dlx cf@1.2.0 auth create boberstack
 pnpm -s pr-evidence setup
 ```
 
-It creates the bucket `boberstack-pr-evidence`, opens its `r2.dev` address and sets the lifecycle rule, then prints the address. Running it again changes nothing. `pnpm init:project` renames the bucket with the project.
+It creates the bucket `boberstack-pr-evidence`, opens its `r2.dev` address and sets the lifecycle rule, then prints the address. Running it again changes nothing. `pnpm init:project` renames the bucket and the profile with the project.
 
 Then each person or agent that uploads:
 
 ```sh
-pnpm dlx wrangler@4.156.0 login
+pnpm dlx cf@1.2.0 auth create boberstack
 brew install ffmpeg
 ```
 
-`wrangler login` signs in to Cloudflare in the browser. Set `CLOUDFLARE_ACCOUNT_ID` when the login sees more than one account. ffmpeg is needed for recordings only.
+`cf auth create boberstack` signs in to Cloudflare in the browser and saves the login as the `cf` profile `boberstack`. The script passes `--profile boberstack` to every `cf` command, so a login made for another project cannot upload here. Without the profile it fails and names this command. Set `CLOUDFLARE_ACCOUNT_ID` when the profile reaches more than one account. ffmpeg is needed for recordings only.
 
 ## Take it out
 

@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,7 @@ const PROJECT = "boberstack";
 
 const BUCKET = `${PROJECT}-pr-evidence`;
 
-const WRANGLER = ["--silent", "dlx", "wrangler@4.156.0"];
+const CF = "cf@1.2.0";
 
 const SETUP = "docs/operations/pr-evidence.md";
 
@@ -23,23 +23,19 @@ const IMAGE_TYPES = {
 
 const VIDEO_EXTENSIONS = [".mp4", ".webm", ".mov"];
 
-const CACHE_CONTROL = "public, max-age=31536000, immutable";
-
 const DAY = 24 * 60 * 60;
 
 const RETENTION_DAYS = 180;
 
-const LIFECYCLE = {
-  rules: [
-    {
-      id: "expire-pr-evidence",
-      enabled: true,
-      conditions: { prefix: "" },
-      deleteObjectsTransition: { condition: { type: "Age", maxAge: RETENTION_DAYS * DAY } },
-      abortMultipartUploadsTransition: { condition: { type: "Age", maxAge: DAY } },
-    },
-  ],
-};
+const LIFECYCLE_RULES = [
+  {
+    id: "expire-pr-evidence",
+    enabled: true,
+    conditions: { prefix: "" },
+    deleteObjectsTransition: { condition: { type: "Age", maxAge: RETENTION_DAYS * DAY } },
+    abortMultipartUploadsTransition: { condition: { type: "Age", maxAge: DAY } },
+  },
+];
 
 class PrEvidenceError extends Error {}
 
@@ -64,16 +60,16 @@ function objectName(file) {
   return name === "" ? "evidence" : name;
 }
 
-function publicBaseUrl(devUrlOutput) {
-  const url = /https:\/\/pub-[0-9a-f]+\.r2\.dev/.exec(devUrlOutput)?.[0];
+function publicBaseUrl(managedDomainOutput) {
+  const domain = /pub-[0-9a-f]+\.r2\.dev/.exec(managedDomainOutput)?.[0];
 
-  if (url === undefined) {
+  if (domain === undefined || !/"enabled"\s*:\s*true/.test(managedDomainOutput)) {
     throw new PrEvidenceError(
       `${BUCKET} has no public r2.dev address. Run pnpm -s pr-evidence setup (${SETUP}).`,
     );
   }
 
-  return url;
+  return `https://${domain}`;
 }
 
 function markdownFor({ alt, url, posterUrl }) {
@@ -92,11 +88,11 @@ function run(command, args, failure) {
   return result.stdout;
 }
 
-function wrangler(args, failure) {
+function cf(args, failure) {
   return run(
     "pnpm",
-    [...WRANGLER, ...args],
-    `${failure} Sign in once with \`pnpm dlx wrangler@4.156.0 login\`, and set CLOUDFLARE_ACCOUNT_ID when the login sees more than one account. Setup: ${SETUP}.`,
+    ["--silent", "dlx", CF, "--profile", PROJECT, ...args],
+    `${failure} Sign in once with \`pnpm dlx ${CF} auth create ${PROJECT}\`, and set CLOUDFLARE_ACCOUNT_ID when the profile reaches more than one account. Setup: ${SETUP}.`,
   );
 }
 
@@ -113,19 +109,18 @@ function ffmpeg(args) {
 }
 
 function upload(file, key, contentType, baseUrl) {
-  wrangler(
+  cf(
     [
       "r2",
-      "object",
+      "objects",
       "put",
-      `${BUCKET}/${key}`,
+      key,
+      "--bucket-name",
+      BUCKET,
       "--file",
       file,
       "--content-type",
       contentType,
-      "--cache-control",
-      CACHE_CONTROL,
-      "--remote",
     ],
     `Uploading ${file} failed.`,
   );
@@ -170,10 +165,10 @@ function publish(file, baseUrl, workDirectory) {
   return markdownFor({ alt, url, posterUrl });
 }
 
-function readDevUrl() {
+function readManagedDomain() {
   try {
-    return wrangler(
-      ["r2", "bucket", "dev-url", "get", BUCKET],
+    return cf(
+      ["r2", "buckets", "domains", "managed", "get", BUCKET],
       `Reading ${BUCKET}'s address failed.`,
     );
   } catch (error) {
@@ -199,28 +194,32 @@ function withWorkDirectory(work) {
 
 function setUp() {
   try {
-    wrangler(["r2", "bucket", "create", BUCKET], `Creating ${BUCKET} failed.`);
+    cf(["r2", "buckets", "create", "--name", BUCKET], `Creating ${BUCKET} failed.`);
   } catch (error) {
     if (!error.message.includes("already exists")) throw error;
   }
 
-  wrangler(
-    ["r2", "bucket", "dev-url", "enable", BUCKET, "--force"],
+  cf(
+    ["r2", "buckets", "domains", "managed", "replace", BUCKET, "--enabled", "--force"],
     `Opening ${BUCKET}'s r2.dev address failed.`,
   );
 
-  withWorkDirectory((workDirectory) => {
-    const lifecycle = join(workDirectory, "lifecycle.json");
-
-    writeFileSync(lifecycle, JSON.stringify(LIFECYCLE));
-    wrangler(
-      ["r2", "bucket", "lifecycle", "set", BUCKET, "--file", lifecycle, "--force"],
-      `Setting ${BUCKET}'s lifecycle failed.`,
-    );
-  });
+  cf(
+    [
+      "r2",
+      "buckets",
+      "lifecycle",
+      "replace",
+      BUCKET,
+      "--rules",
+      JSON.stringify(LIFECYCLE_RULES),
+      "--force",
+    ],
+    `Setting ${BUCKET}'s lifecycle failed.`,
+  );
 
   return [
-    `${BUCKET} is public at ${publicBaseUrl(readDevUrl())}; objects expire ${RETENTION_DAYS} days after upload.`,
+    `${BUCKET} is public at ${publicBaseUrl(readManagedDomain())}; objects expire ${RETENTION_DAYS} days after upload.`,
   ];
 }
 
@@ -235,7 +234,7 @@ function publishEvidence(files) {
     kindOf(file);
   }
 
-  const baseUrl = publicBaseUrl(readDevUrl());
+  const baseUrl = publicBaseUrl(readManagedDomain());
 
   return withWorkDirectory((workDirectory) =>
     files.map((file) => publish(file, baseUrl, workDirectory)),

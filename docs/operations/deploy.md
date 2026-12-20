@@ -47,13 +47,24 @@ The image runs anywhere containers run. To deploy it to a cloud, replace `Docker
 
 `apps/infra/cloudflare.run.ts` deploys the same api as one Cloudflare Worker, `apps/infra/src/worker.ts`, which serves `apps/web/dist` as static assets and reaches Postgres through Hyperdrive.
 
-Once per machine, add the provider to an Alchemy profile:
+Once per machine, create the Alchemy profile named after the project and connect Cloudflare to it:
 
 ```sh
-pnpm --filter @boberstack/infra exec alchemy profile edit --add Cloudflare
+pnpm --filter @boberstack/infra exec alchemy profile create boberstack
+pnpm --filter @boberstack/infra exec alchemy profile edit --profile boberstack --add Cloudflare
 ```
 
-In CI, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` instead. Set `DATABASE_URL` as for the container.
+The `dev:cloudflare`, `deploy:cloudflare` and `destroy:cloudflare` scripts pass `--profile boberstack`. They never use the `default` profile, which every other project on the machine shares. Without the `boberstack` profile, a deploy fails and prints the `alchemy profile` command to run instead of falling back to `default`.
+
+Once the project has a Cloudflare account, put its id in `apps/infra/cloudflare.run.ts` and commit it. An account id is not a secret.
+
+```ts
+const EXPECTED_ACCOUNT_ID = Option.some("0123456789abcdef0123456789abcdef");
+```
+
+A deploy or destroy then fails before it touches a resource when the credentials in use are for any other account. `dev:cloudflare` skips the check, because local dev needs no credentials. While the constant is `Option.none()`, as the template ships it, nothing checks the account.
+
+In CI, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` instead. Alchemy does not use profiles there, and the account check still applies. Set `DATABASE_URL` as for the container.
 
 Alchemy keeps the state of this stack on Cloudflare, in a Worker and its Durable Object that the first deploy creates. `Cloudflare.state({ name: "boberstack" })` in `apps/infra/cloudflare.run.ts` names the Worker `alchemy-state-store-` followed by the project name, so nobody takes it for a stray Worker. Deleting it loses the record of what the stack owns. If that happens, `alchemy deploy cloudflare.run.ts --stage prod --adopt` recreates the store and adopts the resources still there. The api Worker has the fixed name `boberstack`, so the deploy finds it; with Alchemy's default name, a random suffix kept only in the state, it would create a second Worker instead.
 

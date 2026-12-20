@@ -111,7 +111,7 @@ pnpm check
 
 `--name` replaces the template's name and the prefix of every service id; `--scope` replaces the package scope. It leaves GitHub URLs alone, so the upstream URL in this skill survives.
 
-It also renames the names built on the project name: the mobile app's `<name>-dev` and `<name>-preview` schemes, the api image, the pull request evidence bucket and the local mail domain. The mobile bundle ids become `com.<name without hyphens>.app…`, because an Android package name cannot hold a hyphen. It leaves the beaver's alt text in `apps/web/src/assets/` and examples inside ADRs to you.
+It also renames the names built on the project name: the mobile app's `<name>-dev` and `<name>-preview` schemes, the api image, the pull request evidence bucket, the Cloudflare auth profile of Alchemy and `cf`, and the local mail domain. The mobile bundle ids become `com.<name without hyphens>.app…`, because an Android package name cannot hold a hyphen. It leaves the beaver's alt text in `apps/web/src/assets/` and examples inside ADRs to you.
 
 ## 4. GitHub settings
 
@@ -133,7 +133,7 @@ Rulesets on a private repository of a personal account need GitHub Pro. Whatever
 
 An agent cannot drag a file into a pull request, so without help its `verify-web` screenshots and recordings stay on its disk. The template ships an upload to a public Cloudflare R2 bucket that prints Markdown to paste ([pr-evidence.md](../../../docs/operations/pr-evidence.md)), but not the bucket.
 
-Tell the owner what it costs: a public bucket on the project's Cloudflare account, objects deleted after 180 days, and synthetic data only. With a yes, the owner runs `pnpm -s pr-evidence setup` once and the agent signs in with `wrangler login`. With a no, delete the pieces listed under "Take it out" on that page.
+Tell the owner what it costs: a public bucket on the project's Cloudflare account, objects deleted after 180 days, and synthetic data only. With a yes, the owner signs in with `pnpm dlx cf@1.2.0 auth create boberstack`, the `cf` profile named after the project, and runs `pnpm -s pr-evidence setup` once. Each person or agent that uploads signs in the same way. With a no, delete the pieces listed under "Take it out" on that page.
 
 ## 6. Keep or cut
 
@@ -249,12 +249,12 @@ Container (not decided, only locally, a server of their own, a cloud that runs c
 
 Cloudflare:
 
-- [ ] `git mv apps/infra/cloudflare.run.ts apps/infra/alchemy.run.ts`. In `apps/infra/package.json`, make `dev`, `deploy` and `destroy` the Cloudflare commands without the file argument, delete the `*:cloudflare` scripts, and remove `@alchemy.run/docker` here and in the catalog.
+- [ ] `git mv apps/infra/cloudflare.run.ts apps/infra/alchemy.run.ts`. In `apps/infra/package.json`, make `dev`, `deploy` and `destroy` the Cloudflare commands without the file argument but with `--profile boberstack`, delete the `*:cloudflare` scripts, and remove `@alchemy.run/docker` here and in the catalog.
 - [ ] Delete `apps/api/src/server.ts`, `apps/infra/api.Dockerfile`, `.dockerignore`, the `dev` and `start` scripts and `@effect/platform-node` and `@effect/sql-pg` in `apps/api/package.json`, and `Auth.layerConfig` in `packages/auth/src/better-auth.ts`.
 - [ ] Remove `PORT`, `WEB_ROOT`, `AUTH_SECRET`, `DEPLOY_DOCKER_HOST` and `API_PORT` from `.env.schema`, and `PORT` and `AUTH_SECRET` from `scripts/dev-ports.mjs`.
 - [ ] Remove `apps/api/src/server.ts` from the allow lists of `tools/oxlint/lint.config.ts` and the rule defaults; `apps/infra/src/worker.ts` stays in `layer-config-only-in-roots`.
 - [ ] Delete the container section of `docs/operations/deploy.md`, and write an ADR that supersedes root ADR 0013 with the Worker as the only host.
-- [ ] Walk the owner through the Cloudflare section of `docs/operations/deploy.md`: connect the account, set `DATABASE_URL`, add a mail transport. The first `pnpm run deploy` waits for the owner's yes (`AGENTS.md`).
+- [ ] Walk the owner through the Cloudflare section of `docs/operations/deploy.md`: create the Alchemy profile named after the project, connect the account to it, set `EXPECTED_ACCOUNT_ID` in `apps/infra/alchemy.run.ts` to `Option.some` of the account id, set `DATABASE_URL`, add a mail transport. The first `pnpm run deploy` waits for the owner's yes (`AGENTS.md`).
 
 Mail, on either host:
 
