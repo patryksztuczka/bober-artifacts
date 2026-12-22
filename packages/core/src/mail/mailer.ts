@@ -5,7 +5,6 @@ import type { MailDeliveryError } from "./mail.errors.ts";
 
 export interface MailRecipient {
   readonly email: string;
-  readonly name: string;
 }
 
 export interface MailMessage {

@@ -19,7 +19,7 @@ tester.run("@bober-artifacts/effect/no-untyped-failure", noUntypedFailureRule, {
       errors: [{ messageId: "stringFailure" }],
     },
     {
-      code: 'import { Effect } from "effect"; Effect.fail("no todo " + todoId);',
+      code: 'import { Effect } from "effect"; Effect.fail("no artifact " + artifactId);',
       errors: [{ messageId: "stringFailure" }],
     },
     {

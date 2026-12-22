@@ -1,7 +1,7 @@
 import { tester } from "../../../rule-tester.ts";
 import { noDomainAdaptersRule } from "./no-domain-adapters.ts";
 
-const domain = "packages/core/src/todos/todo-notifier.ts";
+const domain = "packages/core/src/artifacts/artifact-notifier.ts";
 
 const platform = "packages/auth/src/better-auth.ts";
 
@@ -12,8 +12,14 @@ tester.run("@bober-artifacts/effect/no-domain-adapters", noDomainAdaptersRule, {
     { code: 'import { type Database } from "@alchemy.run/sql";', filename: domain },
     { code: 'export type { Pool } from "pg";', filename: domain },
     { code: 'import { HttpApiBuilder } from "effect/http-api";', filename: domain },
-    { code: 'import { TodosApi, TodoId } from "@bober-artifacts/domain";', filename: domain },
-    { code: 'import { TodoId } from "@bober-artifacts/domain/todos/todo";', filename: domain },
+    {
+      code: 'import { ArtifactsApi, ArtifactId } from "@bober-artifacts/domain";',
+      filename: domain,
+    },
+    {
+      code: 'import { ArtifactId } from "@bober-artifacts/domain/artifacts/artifact";',
+      filename: domain,
+    },
     {
       code: 'import { Mailer } from "../mail/index.ts";',
       filename: domain,
@@ -22,14 +28,14 @@ tester.run("@bober-artifacts/effect/no-domain-adapters", noDomainAdaptersRule, {
     { code: 'import { x } from "alchemy-utils";', filename: domain },
     { code: 'import { betterAuthLike } from "better-authority";', filename: domain },
     {
-      code: 'import { TodoStore } from "./todo.store.ts";',
+      code: 'import { ArtifactStore } from "./artifact.store.ts";',
       filename: domain,
     },
     { code: 'import { betterAuth } from "better-auth";', filename: platform },
     { code: "const response = await fetch(url);", filename: platform },
     {
       code: 'import { FakeMailer } from "../../../mail/src/testing/fake-mailer.ts";',
-      filename: "packages/core/src/todos/todo.service.test.ts",
+      filename: "packages/core/src/artifacts/artifact.service.test.ts",
     },
     { code: "const response = await client.fetch(url);", filename: domain },
     { code: "const options = { fetch: fetchWebhook };", filename: domain },
@@ -151,7 +157,7 @@ tester.run("@bober-artifacts/effect/no-domain-adapters", noDomainAdaptersRule, {
       errors: [{ messageId: "vendor" }],
     },
     {
-      code: 'import { createRequire } from "node:module";\nconst adapter = createRequire(import.meta.url)("../../../mail/src/mailpit.ts");',
+      code: 'import { createRequire } from "node:module";\nconst adapter = createRequire(import.meta.url)("../../../mail/src/cloudflare-mailer.ts");',
       filename: domain,
       errors: [{ messageId: "platform" }],
     },
@@ -176,7 +182,7 @@ tester.run("@bober-artifacts/effect/no-domain-adapters", noDomainAdaptersRule, {
       errors: [{ messageId: "vendor" }],
     },
     {
-      code: 'import { MailpitMailer } from "@bober-artifacts/mail";',
+      code: 'import { CloudflareMailer } from "@bober-artifacts/mail";',
       filename: domain,
       errors: [{ messageId: "platform" }],
     },
@@ -191,7 +197,7 @@ tester.run("@bober-artifacts/effect/no-domain-adapters", noDomainAdaptersRule, {
       errors: [{ messageId: "platform" }],
     },
     {
-      code: 'import { TodoRepositoryLayer } from "@bober-artifacts/database";',
+      code: 'import { ArtifactRepositoryLayer } from "@bober-artifacts/database";',
       filename: domain,
       errors: [{ messageId: "platform" }],
     },
@@ -227,7 +233,7 @@ tester.run("@bober-artifacts/effect/no-domain-adapters", noDomainAdaptersRule, {
       errors: [{ messageId: "vendor" }],
     },
     {
-      code: 'const { Docker } = await import("@alchemy.run/docker");',
+      code: 'const { Worker } = await import("@alchemy.run/cloudflare");',
       filename: domain,
       errors: [{ messageId: "vendor" }],
     },
@@ -253,7 +259,7 @@ tester.run("@bober-artifacts/effect/no-domain-adapters", noDomainAdaptersRule, {
       errors: [{ messageId: "platform" }],
     },
     {
-      code: 'export * from "../../../mail/src/mailpit.ts";',
+      code: 'export * from "../../../mail/src/cloudflare-mailer.ts";',
       filename: domain,
       errors: [{ messageId: "platform" }],
     },

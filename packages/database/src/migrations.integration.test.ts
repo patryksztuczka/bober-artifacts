@@ -2,12 +2,12 @@ import { assert, describe, layer } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 
-import { PgTestLayer } from "./testing/pg-test.ts";
+import { D1TestLayer } from "./testing/d1-test.ts";
 
-const TableRow = Schema.Struct({ tableName: Schema.String });
+const TableRow = Schema.Struct({ name: Schema.String });
 
 describe("migrations", () => {
-  layer(PgTestLayer)((it) => {
+  layer(D1TestLayer)((it) => {
     it.effect("name every table in the plural", () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
@@ -16,17 +16,18 @@ describe("migrations", () => {
           Request: Schema.Void,
           Result: TableRow,
           execute: () => sql`
-            select "table_name" as "tableName" from "information_schema"."tables"
-            where "table_schema" = 'public' and "table_type" = 'BASE TABLE'
+            select "name" from "sqlite_schema"
+            where "type" = 'table' and "name" not like 'sqlite_%' and "name" not like '_cf_%'
           `,
         })(undefined);
 
-        const singular = tables
-          .map(({ tableName }) => tableName)
-          .filter((tableName) => !tableName.endsWith("s"));
+        const names = tables.map(({ name }) => name);
 
-        assert.deepStrictEqual(singular, []);
-        assert.isAbove(tables.length, 0);
+        assert.includeMembers(names, ["users", "artifacts", "versions", "versionFiles", "grants"]);
+        assert.deepStrictEqual(
+          names.filter((name) => !name.endsWith("s")),
+          [],
+        );
       }),
     );
   });

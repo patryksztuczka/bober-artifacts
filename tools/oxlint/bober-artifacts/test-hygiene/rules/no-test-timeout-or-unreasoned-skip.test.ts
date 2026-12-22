@@ -1,7 +1,7 @@
 import { tester } from "../../../rule-tester.ts";
 import { noTestTimeoutOrUnreasonedSkipRule } from "./no-test-timeout-or-unreasoned-skip.ts";
 
-const filename = "packages/core/src/todos/todo.service.test.ts";
+const filename = "packages/core/src/artifacts/artifact.service.test.ts";
 
 const timeout = { messageId: "timeout" };
 
@@ -14,9 +14,9 @@ tester.run(
   noTestTimeoutOrUnreasonedSkipRule,
   {
     valid: [
-      { code: 'it.effect("lists todos", () => Effect.void);', filename },
+      { code: 'it.effect("lists artifacts", () => Effect.void);', filename },
       { code: 'describe.skipIf(isWindows)("paths", () => {});', filename },
-      { code: 'it.runIf(hasDocker)("starts", () => {});', filename },
+      { code: 'it.runIf(hasChrome)("starts", () => {});', filename },
       { code: 'test("x", { skip: windowsHost }, () => {});', filename },
       {
         code: "await vi.waitFor(() => expect(spy).toHaveBeenCalled(), { timeout: 2000 });",
@@ -25,14 +25,17 @@ tester.run(
       { code: 'await screen.findByText("Saved", {}, { timeout: 2000 });', filename },
       { code: 'layer(PgTestLayer)((it) => { it.effect("x", () => Effect.void); });', filename },
       {
-        code: '// QUARANTINE: #42 the mail API rate-limits CI until its next release\nit.skip("syncs todos", () => {});',
+        code: '// QUARANTINE: #42 the mail API rate-limits CI until its next release\nit.skip("syncs artifacts", () => {});',
         filename,
       },
       {
-        code: 'describe("todos", () => {\n  // QUARANTINE: waits for better-auth 1.8, which fixes the session cookie\n  it.todo("signs out everywhere");\n});',
+        code: 'describe("artifacts", () => {\n  // QUARANTINE: waits for better-auth 1.8, which fixes the session cookie\n  it.todo("signs out everywhere");\n});',
         filename,
       },
-      { code: 'it.skip("x", () => {});', filename: "packages/core/src/todos/todo.service.ts" },
+      {
+        code: 'it.skip("x", () => {});',
+        filename: "packages/core/src/artifacts/artifact.service.ts",
+      },
       { code: 'it("x", () => {}, 5000);', filename: "apps/api/vite.config.ts" },
     ],
     invalid: [
@@ -67,12 +70,12 @@ tester.run(
       },
       {
         code: 'it("x", () => {}, 1000);',
-        filename: "apps/web/src/features/todos/forms/new-todo-form.test.tsx",
+        filename: "apps/web/src/features/artifacts/forms/new-artifact-form.test.tsx",
         errors: [timeout],
       },
       {
         code: 'it("x", () => {}, 1000);',
-        filename: "packages/database/src/todo.repository.integration.test.ts",
+        filename: "packages/database/src/artifact.repository.integration.test.ts",
         errors: [timeout],
       },
     ],

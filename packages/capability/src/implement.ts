@@ -22,10 +22,6 @@ export type RequirementsOf<Caps extends readonly AnyCapability[]> = Caps[number]
     : never
   : never;
 
-export type ContractsOf<Caps extends readonly AnyCapability[]> = {
-  readonly [K in keyof Caps]: Caps[K]["contract"];
-};
-
 export const implement = <C extends AnyContract, Requirements = never>(
   contract: C,
   handler: (

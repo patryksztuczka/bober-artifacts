@@ -10,15 +10,15 @@ tester.run("@bober-artifacts/effect/layer-naming", layerNamingRule, {
     'import { Layer } from "effect"; export const AppLayer = Layer.mergeAll(A.layer, B.layer);',
     'import { Layer } from "effect"; export const ObservabilityLayer = Layer.mergeAll(Tracing, Logging);',
     'import { Layer } from "effect"; class A { static readonly layer = (options: Options) => Layer.effect(A, make(options)); }',
-    "const TodosServiceLive = makeSomething();",
+    "const ArtifactsServiceLive = makeSomething();",
     {
-      code: 'import { Layer } from "effect"; const CatalogDown = Layer.mock(TodoStore, {});',
-      filename: "todos/todo.service.test.ts",
+      code: 'import { Layer } from "effect"; const CatalogDown = Layer.mock(ArtifactStore, {});',
+      filename: "artifacts/artifact.service.test.ts",
     },
   ],
   invalid: [
     {
-      code: 'import { Layer } from "effect"; export const TodosServiceLive = Layer.effect(TodosService, make);',
+      code: 'import { Layer } from "effect"; export const ArtifactsServiceLive = Layer.effect(ArtifactsService, make);',
       errors: [error],
     },
     {

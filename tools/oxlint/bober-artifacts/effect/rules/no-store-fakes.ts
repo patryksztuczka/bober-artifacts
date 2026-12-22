@@ -6,11 +6,11 @@ export const noStoreFakesRule = defineRule({
   meta: {
     type: "problem",
     docs: {
-      description: "Database store contracts run on PostgreSQL, without in-memory implementations.",
+      description: "Database store contracts run on D1, without in-memory implementations.",
     },
     messages: {
       storeFake:
-        "A store has one implementation, its repository. Run its contract against Postgres in the repository's `*.integration.test.ts` (layer from packages/database/src/testing/pg-test.ts); use Layer.mock for a single failing operation (see .agents/skills/effect-best-practices/references/05-project-structure.md).",
+        "A store has one implementation, its repository. Run its contract against Miniflare's D1 in the repository's `*.integration.test.ts`; use Layer.mock for a single failing operation (see .agents/skills/effect-best-practices/references/05-project-structure.md).",
     },
     schema: [],
   },

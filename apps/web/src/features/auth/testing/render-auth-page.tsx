@@ -1,13 +1,7 @@
+import { ArtifactsClient } from "@bober-artifacts/client-runtime/artifacts";
 import { clientLayer } from "@bober-artifacts/client-runtime/atom-runtime";
-import {
-  McpClientDirectory,
-  McpClientProfile,
-  SignInMethodsClient,
-} from "@bober-artifacts/client-runtime/identity";
+import { McpClientDirectory, McpClientProfile } from "@bober-artifacts/client-runtime/identity";
 import type { McpClientDirectoryApi } from "@bober-artifacts/client-runtime/identity";
-import { TodosClient } from "@bober-artifacts/client-runtime/todos";
-import { SignInMethods } from "@bober-artifacts/domain/identity/sign-in-methods";
-import type { SocialProvider } from "@bober-artifacts/domain/identity/sign-in-methods";
 import { RegistryProvider } from "@effect/atom-react";
 import { render } from "@testing-library/react";
 import { Effect, Layer, Option } from "effect";
@@ -15,44 +9,27 @@ import { Atom } from "effect/reactivity";
 import type { ReactElement } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 
-import type { AuthGateway, AuthOutcome, RedirectOutcome } from "../api/auth-client.ts";
+import type { AuthGateway } from "../api/auth-client.ts";
 import { AuthGatewayProvider } from "../api/auth-gateway-context.tsx";
-
-const ok = (): Promise<AuthOutcome> => Promise.resolve({ ok: true });
-
-const stay = (): Promise<RedirectOutcome> => Promise.resolve({ ok: true, url: undefined });
 
 export const fakeAuthGateway = (overrides: Partial<AuthGateway> = {}): AuthGateway => ({
   isSignedIn: () => Promise.resolve(false),
-  signInEmail: stay,
-  signUpEmail: ok,
-  signInSocial: stay,
-  sendVerificationEmail: ok,
-  requestPasswordReset: ok,
-  resetPassword: ok,
-  answerConsent: stay,
+  accountEmail: () => Promise.resolve(null),
+  sendCode: () => Promise.resolve({ ok: true }),
+  signInWithCode: () => Promise.resolve({ ok: true, url: undefined }),
+  signOut: () => Promise.resolve(),
+  answerConsent: () => Promise.resolve({ ok: true, url: undefined }),
   followRedirect: () => undefined,
   ...overrides,
 });
 
-export const unnamedMcpClient: McpClientDirectoryApi["profileOf"] = (clientId) =>
+const unnamedMcpClient: McpClientDirectoryApi["profileOf"] = (clientId) =>
   Effect.succeed(new McpClientProfile({ clientId, name: Option.none() }));
 
-const clientsFor = (
-  providers: ReadonlyArray<SocialProvider>,
-  profileOf: McpClientDirectoryApi["profileOf"],
-) =>
+const clientsFor = (profileOf: McpClientDirectoryApi["profileOf"]) =>
   Layer.mergeAll(
     Layer.succeed(McpClientDirectory, McpClientDirectory.of({ profileOf })),
-    Layer.succeed(
-      SignInMethodsClient,
-      SignInMethodsClient.of({
-        list: Effect.succeed(
-          new SignInMethods({ emailVerificationRequired: true, socialProviders: [...providers] }),
-        ),
-      }),
-    ),
-    Layer.mock(TodosClient, {}),
+    Layer.mock(ArtifactsClient, {}),
   );
 
 export const renderAuthPage = (
@@ -60,7 +37,6 @@ export const renderAuthPage = (
   options: {
     readonly path: string;
     readonly gateway?: AuthGateway;
-    readonly providers?: ReadonlyArray<SocialProvider>;
     readonly mcpClients?: McpClientDirectoryApi["profileOf"];
   },
 ) => {
@@ -75,10 +51,7 @@ export const renderAuthPage = (
   render(
     <RegistryProvider
       initialValues={[
-        Atom.initialValue(
-          clientLayer,
-          clientsFor(options.providers ?? [], options.mcpClients ?? unnamedMcpClient),
-        ),
+        Atom.initialValue(clientLayer, clientsFor(options.mcpClients ?? unnamedMcpClient)),
       ]}
     >
       <AuthGatewayProvider gateway={options.gateway ?? fakeAuthGateway()}>

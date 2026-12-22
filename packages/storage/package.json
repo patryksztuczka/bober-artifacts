@@ -1,0 +1,23 @@
+{
+  "name": "@bober-artifacts/storage",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test:integration": "vp test"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@bober-artifacts/core": "workspace:*",
+    "@bober-artifacts/domain": "workspace:*",
+    "alchemy": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "miniflare": "5.20261210.1",
+    "vite-plus": "catalog:"
+  }
+}

@@ -1,17 +1,19 @@
 import { tester } from "../../../rule-tester.ts";
 import { runOnlyInEntryPointsRule } from "./run-only-in-entry-points.ts";
 
-const route = "apps/api/src/http/todos.http.ts";
+const route = "apps/api/src/http/artifacts.http.ts";
 
 tester.run("@bober-artifacts/effect/run-only-in-entry-points", runOnlyInEntryPointsRule, {
   valid: [
     {
       code: 'import { NodeRuntime } from "@effect/platform-node"; import { Layer } from "effect"; Layer.launch(AppLayer).pipe(NodeRuntime.runMain);',
-      filename: "apps/cli/src/main.ts",
+      filename: "apps/jobs/src/main.ts",
+      options: [{ allow: ["apps/jobs/src/main.ts"] }],
     },
     {
       code: 'import { Effect } from "effect"; export default { fetch: (req) => Effect.runPromise(handle(req)) };',
-      filename: "apps/api/src/server.ts",
+      filename: "apps/jobs/src/main.ts",
+      options: [{ allow: ["apps/jobs/src/main.ts"] }],
     },
     {
       code: 'import { ManagedRuntime } from "effect"; export const runtime = ManagedRuntime.make(AppLayer);',
@@ -19,13 +21,13 @@ tester.run("@bober-artifacts/effect/run-only-in-entry-points", runOnlyInEntryPoi
     },
     { code: "export const POST = (req) => runtime.runPromise(handle(req));", filename: route },
     {
-      code: 'import { ManagedRuntime } from "effect"; const runtime = ManagedRuntime.make(TestPostgres.layer);',
+      code: 'import { ManagedRuntime } from "effect"; const runtime = ManagedRuntime.make(TestDatabase.layer);',
       filename: "vitest.global-setup.ts",
     },
     {
       code: 'import { Effect } from "effect"; Effect.runPromise(program);',
-      filename: "apps/api/src/server.ts",
-      options: [{ allow: ["apps/api/src/server.ts"] }],
+      filename: "apps/jobs/src/main.ts",
+      options: [{ allow: ["apps/jobs/src/main.ts"] }],
     },
     {
       code: 'import { Effect } from "effect";\n// BRIDGE: the external reader asks for byte ranges through Promises.\nconst run = Effect.runPromiseWith(services);',
@@ -46,7 +48,8 @@ tester.run("@bober-artifacts/effect/run-only-in-entry-points", runOnlyInEntryPoi
     },
     {
       code: 'import { Effect } from "effect"; const run = Effect.runPromiseWith(services);',
-      filename: "apps/api/src/server.ts",
+      filename: "apps/jobs/src/main.ts",
+      options: [{ allow: ["apps/jobs/src/main.ts"] }],
     },
   ],
   invalid: [
@@ -62,7 +65,7 @@ tester.run("@bober-artifacts/effect/run-only-in-entry-points", runOnlyInEntryPoi
     },
     {
       code: 'import { Effect } from "effect"; Effect.runPromise(program);',
-      filename: "apps/cli/src/commands/migrate.ts",
+      filename: "apps/jobs/src/commands/sweep.ts",
       errors: [{ messageId: "notEntry" }],
     },
     {
@@ -77,7 +80,7 @@ tester.run("@bober-artifacts/effect/run-only-in-entry-points", runOnlyInEntryPoi
     },
     {
       code: 'import { Effect } from "effect"; test("matches", async () => { await Effect.runPromise(program); });',
-      filename: "packages/core/src/todos/todo.service.test.ts",
+      filename: "packages/core/src/artifacts/artifact.service.test.ts",
       errors: [{ messageId: "inTests" }],
     },
     {

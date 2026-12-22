@@ -1,9 +1,8 @@
-import { Schema } from "effect";
 import { HttpApiMiddleware } from "effect/http-api";
-import { RpcMiddleware } from "effect/rpc";
 
 import { AuthenticationUnavailableError, UnauthorizedError } from "./authentication.errors.ts";
 import type { CurrentUser } from "./current-user.ts";
+import type { CurrentViewer } from "./current-viewer.ts";
 
 export class HttpAuthentication extends HttpApiMiddleware.Service<
   HttpAuthentication,
@@ -12,9 +11,9 @@ export class HttpAuthentication extends HttpApiMiddleware.Service<
   error: [UnauthorizedError, AuthenticationUnavailableError],
 }) {}
 
-export class RpcAuthentication extends RpcMiddleware.Service<
-  RpcAuthentication,
-  { provides: CurrentUser }
->()("bober-artifacts/domain/identity/RpcAuthentication", {
-  error: Schema.Union([UnauthorizedError, AuthenticationUnavailableError]),
+export class HttpViewerAuthentication extends HttpApiMiddleware.Service<
+  HttpViewerAuthentication,
+  { provides: CurrentViewer }
+>()("bober-artifacts/domain/identity/HttpViewerAuthentication", {
+  error: AuthenticationUnavailableError,
 }) {}

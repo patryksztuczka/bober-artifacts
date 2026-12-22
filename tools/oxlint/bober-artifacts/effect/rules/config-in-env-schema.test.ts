@@ -12,7 +12,7 @@ tester.run("@bober-artifacts/effect/config-in-env-schema", configInEnvSchemaRule
     { code: 'import { Config } from "effect"; Config.URL("PUBLIC_URL");', options },
     { code: 'import { Config } from "effect"; Config.Redacted("API_TOKEN");', options },
     {
-      code: 'import { Config } from "effect"; Config.Literals(["mailpit"], "MAIL_TRANSPORT");',
+      code: 'import { Config } from "effect"; Config.Literals(["cloudflare"], "MAIL_TRANSPORT");',
       options,
     },
     {
@@ -43,7 +43,7 @@ tester.run("@bober-artifacts/effect/config-in-env-schema", configInEnvSchemaRule
       errors: [{ messageId: "dynamicName" }],
     },
     {
-      code: 'import { Config } from "effect"; Config.Literals(["mailpit"], "MAIL_TRANSPOR");',
+      code: 'import { Config } from "effect"; Config.Literals(["cloudflare"], "MAIL_TRANSPOR");',
       options,
       errors: [{ messageId: "missing" }],
     },

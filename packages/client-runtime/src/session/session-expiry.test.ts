@@ -1,12 +1,13 @@
+import { ArtifactId } from "@bober-artifacts/domain/artifacts/artifact";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { ApiOrigin } from "../api-origin/index.ts";
+import { artifacts, ArtifactsHttpClientLayer, openedArtifact } from "../artifacts/index.ts";
 import { clientLayer } from "../atom-runtime/index.ts";
-import { SignInMethodsHttpClientLayer } from "../identity/index.ts";
-import { todos, TodosHttpClientLayer } from "../todos/index.ts";
+import { McpClientDirectoryHttpLayer } from "../identity/index.ts";
 import { onSessionExpired, sessionExpiries } from "./session-expiry.ts";
 
 const apiAnswering = (status: number, body: string) =>
@@ -29,7 +30,7 @@ const registryAnswering = (status: number, body: string) =>
         initialValues: [
           Atom.initialValue(
             clientLayer,
-            Layer.mergeAll(TodosHttpClientLayer, SignInMethodsHttpClientLayer).pipe(
+            Layer.mergeAll(ArtifactsHttpClientLayer, McpClientDirectoryHttpLayer).pipe(
               Layer.provide([ApiOrigin.layer("http://api.test"), apiAnswering(status, body)]),
             ),
           ),
@@ -46,7 +47,7 @@ describe("sessionExpiries", () => {
 
       registry.mount(sessionExpiries);
 
-      const error = yield* AtomRegistry.getResult(registry, todos).pipe(Effect.flip);
+      const error = yield* AtomRegistry.getResult(registry, artifacts).pipe(Effect.flip);
 
       assert.strictEqual(error._tag, "UnauthorizedError");
       assert.strictEqual(registry.get(sessionExpiries), 1);
@@ -63,7 +64,7 @@ describe("sessionExpiries", () => {
         (unsubscribe) => Effect.sync(unsubscribe),
       );
 
-      yield* AtomRegistry.getResult(registry, todos).pipe(Effect.flip);
+      yield* AtomRegistry.getResult(registry, artifacts).pipe(Effect.flip);
 
       assert.deepStrictEqual(heard, [true]);
     }),
@@ -71,10 +72,28 @@ describe("sessionExpiries", () => {
 
   it.effect("stays put when the api answers", () =>
     Effect.gen(function* () {
-      const registry = yield* registryAnswering(200, `{"todos":[]}`);
+      const registry = yield* registryAnswering(200, `{"artifacts":[]}`);
 
-      yield* AtomRegistry.getResult(registry, todos);
+      yield* AtomRegistry.getResult(registry, artifacts);
 
+      assert.strictEqual(registry.get(sessionExpiries), 0);
+    }),
+  );
+
+  it.effect("does not count an Artifact that asks a visitor to sign in", () =>
+    Effect.gen(function* () {
+      const id = ArtifactId.make("a1b2c3d4e5f6g7h8i9j0");
+
+      const registry = yield* registryAnswering(401, `{"_tag":"SignInRequiredError","id":"${id}"}`);
+
+      registry.mount(sessionExpiries);
+
+      const error = yield* AtomRegistry.getResult(
+        registry,
+        openedArtifact({ id, version: undefined }),
+      ).pipe(Effect.flip);
+
+      assert.strictEqual(error._tag, "SignInRequiredError");
       assert.strictEqual(registry.get(sessionExpiries), 0);
     }),
   );

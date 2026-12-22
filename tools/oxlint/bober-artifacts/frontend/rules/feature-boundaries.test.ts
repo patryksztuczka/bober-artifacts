@@ -1,7 +1,7 @@
 import { tester } from "../../../rule-tester.ts";
 import { featureBoundariesRule } from "./feature-boundaries.ts";
 
-const todosPage = "apps/web/src/features/todos/components/todos-page.tsx";
+const artifactsPage = "apps/web/src/features/artifacts/components/artifacts-page.tsx";
 
 const router = "apps/web/src/app/router.tsx";
 
@@ -13,13 +13,22 @@ const feature = { messageId: "feature" };
 
 tester.run("@bober-artifacts/frontend/feature-boundaries", featureBoundariesRule, {
   valid: [
-    { code: 'import { todosQuery } from "../api/todos.queries.ts";', filename: todosPage },
-    { code: 'import { NewTodoForm } from "../forms/new-todo-form.tsx";', filename: todosPage },
-    { code: 'import { authClient } from "../../auth/index.ts";', filename: todosPage },
-    { code: 'import { authClient } from "../../auth";', filename: todosPage },
-    { code: 'import { queryClient } from "../../../shared/query-client.ts";', filename: todosPage },
-    { code: 'import { runPromise } from "../../../runtime.ts";', filename: todosPage },
-    { code: 'import { TodosPage } from "../features/todos/index.ts";', filename: router },
+    {
+      code: 'import { artifactsQuery } from "../api/artifacts.queries.ts";',
+      filename: artifactsPage,
+    },
+    {
+      code: 'import { NewArtifactForm } from "../forms/new-artifact-form.tsx";',
+      filename: artifactsPage,
+    },
+    { code: 'import { authClient } from "../../auth/index.ts";', filename: artifactsPage },
+    { code: 'import { authClient } from "../../auth";', filename: artifactsPage },
+    {
+      code: 'import { queryClient } from "../../../shared/query-client.ts";',
+      filename: artifactsPage,
+    },
+    { code: 'import { runPromise } from "../../../runtime.ts";', filename: artifactsPage },
+    { code: 'import { ArtifactsPage } from "../features/artifacts/index.ts";', filename: router },
     { code: 'import { queryClient } from "../shared/query-client.ts";', filename: router },
     {
       code: 'import { Button } from "@bober-artifacts/ui/components/button";',
@@ -28,42 +37,42 @@ tester.run("@bober-artifacts/frontend/feature-boundaries", featureBoundariesRule
     { code: 'import { cn } from "./cn.ts";', filename: queryClient },
     { code: 'import { router } from "./app/router.tsx";', filename: "apps/web/src/main.tsx" },
     {
-      code: 'import { TodosHttpClientLayer } from "./features/todos/api/todos-http-client.ts";',
+      code: 'import { ArtifactsHttpClientLayer } from "./features/artifacts/api/artifacts-http-client.ts";',
       filename: "apps/web/src/runtime.ts",
     },
     {
-      code: 'import { x } from "../features/todos/api/todos.queries.ts";',
+      code: 'import { x } from "../features/artifacts/api/artifacts.queries.ts";',
       filename: "apps/api/src/app.layer.ts",
     },
   ],
   invalid: [
     {
       code: 'import { SignInPage } from "../../auth/forms/sign-in-form.tsx";',
-      filename: todosPage,
+      filename: artifactsPage,
       errors: [feature],
     },
     {
       code: 'export { authClient } from "../../auth/api/auth-client.ts";',
-      filename: todosPage,
+      filename: artifactsPage,
       errors: [feature],
     },
     {
-      code: 'import { TodosPage } from "../features/todos/components/todos-page.tsx";',
+      code: 'import { ArtifactsPage } from "../features/artifacts/components/artifacts-page.tsx";',
       filename: router,
       errors: [feature],
     },
     {
-      code: 'import { todosQuery } from "./features/todos/api/todos.queries.ts";',
+      code: 'import { artifactsQuery } from "./features/artifacts/api/artifacts.queries.ts";',
       filename: "apps/web/src/main.tsx",
       errors: [feature],
     },
     {
       code: 'import { router } from "../../../app/router.tsx";',
-      filename: todosPage,
+      filename: artifactsPage,
       errors: [upward],
     },
     {
-      code: 'import { TodosPage } from "../features/todos/index.ts";',
+      code: 'import { ArtifactsPage } from "../features/artifacts/index.ts";',
       filename: queryClient,
       errors: [upward],
     },
@@ -74,7 +83,7 @@ tester.run("@bober-artifacts/frontend/feature-boundaries", featureBoundariesRule
     },
     {
       code: 'const page = await import("../../auth/forms/sign-in-form.tsx");',
-      filename: todosPage,
+      filename: artifactsPage,
       errors: [feature],
     },
   ],

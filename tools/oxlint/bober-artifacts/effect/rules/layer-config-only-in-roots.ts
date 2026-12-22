@@ -5,14 +5,7 @@ import { keyName } from "../shared/ast.ts";
 import { ruleOptions } from "../shared/options.ts";
 import { matchesAny, relativeFilename } from "../shared/paths.ts";
 
-const defaultAllow = [
-  "apps/api/src/server.ts",
-  "apps/api/src/app.layer.ts",
-  "apps/infra/src/worker.ts",
-  "apps/cli/src/main.ts",
-  "apps/cli/src/commands/*.ts",
-  "apps/desktop/src/main.ts",
-];
+const defaultAllow = ["apps/api/src/app.layer.ts", "apps/infra/src/worker.ts"];
 
 const isInsideLayerConfigDefinition = (node: ESTree.Node): boolean => {
   let current = node.parent;

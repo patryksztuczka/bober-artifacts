@@ -38,14 +38,7 @@ const effectRules = {
   "@bober-artifacts/effect/layer-config-only-in-roots": [
     "error",
     {
-      allow: [
-        "apps/api/src/server.ts",
-        "apps/api/src/app.layer.ts",
-        "apps/infra/src/worker.ts",
-        "apps/cli/src/main.ts",
-        "apps/cli/src/commands/*.ts",
-        "apps/desktop/src/main.ts",
-      ],
+      allow: ["apps/api/src/app.layer.ts", "apps/infra/src/worker.ts"],
     },
   ],
   "@bober-artifacts/effect/layer-naming": "error",
@@ -73,12 +66,7 @@ const effectRules = {
   "@bober-artifacts/effect/run-only-in-entry-points": [
     "error",
     {
-      allow: [
-        "apps/api/src/server.ts",
-        "apps/cli/src/main.ts",
-        "apps/desktop/src/main.ts",
-        "**/vitest.global-setup.ts",
-      ],
+      allow: ["**/vitest.global-setup.ts"],
     },
   ],
   "@bober-artifacts/effect/service-explicit-shape": "error",
@@ -158,7 +146,7 @@ const lint = {
       rules: testHygieneRules,
     },
     {
-      files: ["apps/web/**", "apps/mobile/**", "packages/ui/**"],
+      files: ["apps/web/**", "packages/ui/**"],
       plugins: ["react"],
       env: { browser: true },
     },
@@ -176,20 +164,6 @@ const lint = {
       },
     },
     {
-      files: ["apps/mobile/src/**"],
-      rules: {
-        "@bober-artifacts/frontend/feature-boundaries": [
-          "error",
-          {
-            featuresRoot: "apps/mobile/src/features",
-            layers: ["apps/mobile/src/shared", "apps/mobile/src/features", "apps/mobile/src/app"],
-            roots: ["apps/mobile/src/runtime.ts"],
-          },
-        ],
-        "@bober-artifacts/frontend/accessible-controls": "error",
-      },
-    },
-    {
       files: ["apps/**", "packages/**"],
       rules: {
         "no-restricted-imports": [
@@ -202,18 +176,18 @@ const lint = {
       },
     },
     {
-      files: ["apps/api/**", "apps/cli/**", "apps/desktop/**", "apps/infra/**", "packages/**"],
+      files: ["apps/api/**", "apps/infra/**", "packages/**"],
       rules: effectRules,
     },
     {
       files: [
         "apps/api/**",
-        "apps/cli/**",
-        "apps/desktop/**",
         "apps/infra/**",
         "packages/auth/**",
         "packages/database/**",
         "packages/mail/**",
+        "packages/signing/**",
+        "packages/storage/**",
         "scripts/**",
         "tools/**",
         "*.config.ts",
@@ -231,8 +205,6 @@ const lint = {
     "**/coverage/**",
     "tools/oxlint/anti-slop/**",
     "apps/web/src/paraglide/**",
-    "apps/mobile/src/paraglide/**",
-    "apps/mobile/uniwind-types.d.ts",
     ".agents/**",
     ".claude/**",
     ".scratch/**",

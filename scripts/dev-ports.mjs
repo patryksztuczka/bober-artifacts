@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { realpathSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 
 const FIRST_PORT = 20_000;
 
@@ -12,30 +13,20 @@ const SLOTS = 1_000;
 export const PORT_VARIABLES = {
   web: "DEV_WEB_PORT",
   api: "DEV_API_PORT",
-  postgres: "DEV_POSTGRES_PORT",
-  mailpit: "DEV_MAILPIT_PORT",
-  metro: "DEV_METRO_PORT",
 };
 
-const OFFSETS = { web: 0, api: 1, postgres: 2, mailpit: 3, metro: 4 };
+const OFFSETS = { web: 0, api: 1 };
 
-export const DATABASE_NAME = "app";
+const DEFAULTS = {
+  MEMBERS: "example.com",
+  MAIL_FROM_EMAIL: "artifacts@example.com",
+};
 
 export const repositoryRoot = () => realpathSync(fileURLToPath(new URL("..", import.meta.url)));
 
 const rootHash = (root) => createHash("sha256").update(resolve(root)).digest("hex");
 
 const slotOf = (root) => Number.parseInt(rootHash(root).slice(0, 8), 16) % SLOTS;
-
-function composeProjectName(root) {
-  const readable = basename(resolve(root))
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9_-]+/g, "-")
-    .slice(0, 40)
-    .replaceAll(/^[-_]+|[-_]+$/g, "");
-
-  return `${readable === "" ? "dev" : readable}-${rootHash(root).slice(0, 8)}`;
-}
 
 function parsePort(name, value) {
   const port = Number(value);
@@ -63,33 +54,35 @@ function devPorts(root, environment) {
   return ports;
 }
 
+function localValues(root) {
+  const path = join(root, ".env.local");
+
+  return existsSync(path) ? parseEnv(readFileSync(path, "utf8")) : {};
+}
+
+const unsetDefaults = (values) =>
+  Object.fromEntries(Object.entries(DEFAULTS).filter(([name]) => (values[name] ?? "") === ""));
+
 export function devEnvironment(root, environment) {
-  const ports = devPorts(root, environment);
-  const databaseUrl = `postgres://postgres:postgres@localhost:${String(ports.postgres)}/${DATABASE_NAME}`;
+  const values = { ...localValues(root), ...environment };
+  const ports = devPorts(root, values);
+
+  const urls = {
+    web: `http://localhost:${String(ports.web)}`,
+    api: `http://localhost:${String(ports.api)}`,
+    content: `http://127.0.0.1:${String(ports.api)}`,
+  };
 
   return {
     ports,
-    composeProject: composeProjectName(root),
-    urls: {
-      web: `http://localhost:${String(ports.web)}`,
-      api: `http://localhost:${String(ports.api)}`,
-      database: databaseUrl,
-      mailpit: `http://localhost:${String(ports.mailpit)}`,
-    },
+    urls,
     variables: {
+      ...unsetDefaults(values),
       [PORT_VARIABLES.web]: String(ports.web),
       [PORT_VARIABLES.api]: String(ports.api),
-      [PORT_VARIABLES.postgres]: String(ports.postgres),
-      [PORT_VARIABLES.mailpit]: String(ports.mailpit),
-      [PORT_VARIABLES.metro]: String(ports.metro),
-      COMPOSE_PROJECT_NAME: composeProjectName(root),
-      PORT: String(ports.api),
-      DATABASE_URL: databaseUrl,
-      AUTH_SECRET: "local-development-secret-never-deployed",
-      AUTH_BASE_URL: `http://localhost:${String(ports.web)}`,
-      AUTH_TRUSTED_ORIGINS: `http://localhost:${String(ports.api)}`,
-      MAIL_TRANSPORT: "mailpit",
-      MAILPIT_URL: `http://localhost:${String(ports.mailpit)}`,
+      APP_ORIGIN: urls.web,
+      CONTENT_ORIGIN: urls.content,
+      AUTH_TRUSTED_ORIGINS: urls.api,
     },
   };
 }

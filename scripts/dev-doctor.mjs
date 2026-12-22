@@ -1,39 +1,15 @@
-import { spawnSync } from "node:child_process";
-import { readdirSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { DATABASE_NAME, repositoryRoot } from "./dev-ports.mjs";
+import { repositoryRoot } from "./dev-ports.mjs";
 import { isAlive, readState } from "./dev.mjs";
+import { localMail } from "./local-mail.mjs";
 
-const DEMO_USER = { name: "Demo", email: "demo@example.com", password: "demo12345" };
+const DEMO_EMAIL = "demo@example.com";
 
-const MIGRATION_FILE = /^(\d+)_[^.]+\.sql$/;
-
-function migrationIds(fileNames) {
-  return fileNames
-    .flatMap((fileName) => {
-      const match = MIGRATION_FILE.exec(fileName);
-
-      return match === null ? [] : [Number(match[1])];
-    })
-    .toSorted((left, right) => left - right);
-}
-
-const missingMigrations = (expected, applied) => expected.filter((id) => !applied.includes(id));
+const SIGN_IN_CODE = /(?<!\d)\d{6}(?!\d)/;
 
 const cookieHeader = (setCookies) => setCookies.map((cookie) => cookie.split(";")[0]).join("; ");
-
-const alreadyExists = (status, body) =>
-  status >= 400 && status < 500 && body.includes("USER_ALREADY_EXISTS");
-
-function compose(state, args) {
-  return spawnSync("docker", ["compose", ...args], {
-    cwd: state.root,
-    env: { ...process.env, COMPOSE_PROJECT_NAME: state.composeProject },
-    encoding: "utf8",
-  });
-}
 
 async function request(url, init) {
   const response = await fetch(url, {
@@ -82,72 +58,53 @@ async function healthOf(url) {
   return `GET ${url}/api/health → 200 ${response.body}`;
 }
 
-const VERIFY_LINK = /https?:\/\/\S*\/api\/auth\/verify-email\?\S+/;
-
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-const signInDemo = (web) =>
-  postJson(
-    `${web}/api/auth/sign-in/email`,
-    { email: DEMO_USER.email, password: DEMO_USER.password },
-    {},
-  );
-
-async function verificationLink(mailpit) {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const search = await request(
-      `${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${DEMO_USER.email}`)}`,
-      {},
+async function sentCode(root, since) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const mail = localMail(root).find(
+      (message) =>
+        message.sentAt >= since &&
+        message.to?.includes(DEMO_EMAIL) &&
+        SIGN_IN_CODE.test(message.text),
     );
 
-    const latest = JSON.parse(search.body).messages?.[0];
+    const code = SIGN_IN_CODE.exec(mail?.text ?? "")?.[0];
 
-    if (latest !== undefined) {
-      const message = JSON.parse(
-        (await request(`${mailpit}/api/v1/message/${latest.ID}`, {})).body,
-      );
-
-      const link = VERIFY_LINK.exec(message.Text)?.[0];
-
-      if (link !== undefined) return link;
-    }
+    if (code !== undefined) return code;
 
     await delay(250);
   }
 
-  return fail(`no verification mail for ${DEMO_USER.email} in ${mailpit}`);
+  return fail(`no sign-in code for ${DEMO_EMAIL}; run node scripts/dev.mjs mail to see the newest`);
 }
 
-async function signedInCookie(web, mailpit) {
-  const signUp = await postJson(`${web}/api/auth/sign-up/email`, DEMO_USER, {});
+async function signedInCookie(root, web) {
+  const since = Date.now();
 
-  if (signUp.status !== 200 && !alreadyExists(signUp.status, signUp.body)) {
-    fail(`sign-up answered ${String(signUp.status)} ${signUp.body.slice(0, 200)}`);
+  const requested = await postJson(
+    `${web}/api/auth/email-otp/send-verification-otp`,
+    { email: DEMO_EMAIL, type: "sign-in" },
+    {},
+  );
+
+  if (requested.status !== 200) {
+    fail(`asking for a code answered ${String(requested.status)} ${requested.body.slice(0, 200)}`);
   }
 
-  let signIn = await signInDemo(web);
-  let verified = false;
+  const otp = await sentCode(root, since);
 
-  if (signIn.status === 403 && signIn.body.includes("EMAIL_NOT_VERIFIED")) {
-    const link = await verificationLink(mailpit);
-    const confirmation = await request(link, {});
-
-    if (confirmation.status >= 400) {
-      fail(`the verification link answered ${String(confirmation.status)}`);
-    }
-
-    verified = true;
-    signIn = await signInDemo(web);
-  }
+  const signIn = await postJson(
+    `${web}/api/auth/sign-in/email-otp`,
+    { email: DEMO_EMAIL, otp },
+    {},
+  );
 
   if (signIn.status !== 200) {
     fail(`sign-in answered ${String(signIn.status)} ${signIn.body.slice(0, 200)}`);
   }
 
-  return {
-    verified,
-    cookie: cookieHeader(signIn.headers.getSetCookie()),
-  };
+  return cookieHeader(signIn.headers.getSetCookie());
 }
 
 async function main() {
@@ -163,7 +120,7 @@ async function main() {
   }
 
   const results = [];
-  let session = undefined;
+  let cookie = undefined;
 
   await check(results, "launcher", () => {
     const dead = Object.entries(state.children).filter(([, pid]) => !isAlive(pid));
@@ -174,61 +131,6 @@ async function main() {
       fail(`status is "${String(state.status)}", wait for "dev: ready"`);
 
     return `pid ${String(state.pid)}, api ${String(state.children.api)}, web ${String(state.children.web)}`;
-  });
-
-  await check(results, "postgres", () => {
-    const ready = compose(state, [
-      "exec",
-      "-T",
-      "postgres",
-      "pg_isready",
-      "-U",
-      "postgres",
-      "-d",
-      DATABASE_NAME,
-    ]);
-
-    if (ready.status !== 0) fail(`${ready.stdout}${ready.stderr}`.trim());
-
-    return `${state.urls.database} (compose project ${state.composeProject})`;
-  });
-
-  await check(results, "migrations", () => {
-    const query = compose(state, [
-      "exec",
-      "-T",
-      "postgres",
-      "psql",
-      "-U",
-      "postgres",
-      "-d",
-      DATABASE_NAME,
-      "-tAc",
-      "select migration_id from effect_sql_migrations order by migration_id",
-    ]);
-
-    if (query.status !== 0) fail(`${query.stdout}${query.stderr}`.trim());
-
-    const applied = query.stdout
-      .split("\n")
-      .filter((line) => line.trim() !== "")
-      .map(Number);
-
-    const expected = migrationIds(readdirSync(join(root, "packages", "database", "migrations")));
-    const missing = missingMigrations(expected, applied);
-
-    if (missing.length > 0) fail(`not applied: ${missing.join(", ")}; run pnpm db:migrate`);
-
-    return `applied ${applied.join(", ")}`;
-  });
-
-  await check(results, "mailpit", async () => {
-    const info = await request(`${state.urls.mailpit}/api/v1/info`, {});
-
-    if (info.status !== 200)
-      fail(`GET ${state.urls.mailpit}/api/v1/info answered ${String(info.status)}`);
-
-    return `${state.urls.mailpit} (Mailpit ${String(JSON.parse(info.body).Version)})`;
   });
 
   await check(results, "api", () => healthOf(state.urls.api));
@@ -244,22 +146,34 @@ async function main() {
     return `GET ${state.urls.web} → 200`;
   });
 
-  await check(results, "demo user", async () => {
-    session = await signedInCookie(state.urls.web, state.urls.mailpit);
+  await check(results, "content host", async () => {
+    const response = await request(`${state.urls.content}/api/health`, {});
 
-    return `${DEMO_USER.email} / ${DEMO_USER.password}${session.verified ? " verified through the mail in Mailpit," : ""} sign-in 200`;
+    if (response.status !== 404) {
+      fail(
+        `GET ${state.urls.content}/api/health answered ${String(response.status)}, expected 404`,
+      );
+    }
+
+    return `GET ${state.urls.content}/api/health → 404, the api does not answer there`;
   });
 
-  await check(results, "todos api", async () => {
-    if (session === undefined) fail("skipped: no session");
+  await check(results, "sign-in", async () => {
+    cookie = await signedInCookie(root, state.urls.web);
 
-    const todos = await request(`${state.urls.web}/api/todos`, {
-      headers: { cookie: session.cookie },
-    });
+    return `${DEMO_EMAIL} signed in with the code from the local mail`;
+  });
 
-    if (todos.status !== 200) fail(`GET /api/todos answered ${String(todos.status)} ${todos.body}`);
+  await check(results, "artifacts api", async () => {
+    if (cookie === undefined) fail("skipped: no session");
 
-    return `GET /api/todos as demo → 200, ${String(JSON.parse(todos.body).todos.length)} todo(s)`;
+    const listed = await request(`${state.urls.web}/api/artifacts`, { headers: { cookie } });
+
+    if (listed.status !== 200) {
+      fail(`GET /api/artifacts answered ${String(listed.status)} ${listed.body.slice(0, 200)}`);
+    }
+
+    return `GET /api/artifacts as ${DEMO_EMAIL} → 200, ${String(JSON.parse(listed.body).artifacts.length)} artifact(s)`;
   });
 
   for (const result of results) {

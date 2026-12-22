@@ -1,12 +1,19 @@
 import { AccessTokenUserNotFoundError, Auth } from "@bober-artifacts/auth";
-import { layerSubprocess } from "@bober-artifacts/capability/code-mode";
-import { TodosService } from "@bober-artifacts/core/todos";
-import { User, UserId } from "@bober-artifacts/domain/identity/user";
-import { Todo, TodoId, TodoTitle } from "@bober-artifacts/domain/todos/todo";
-import { TodoNotFoundError } from "@bober-artifacts/domain/todos/todo.errors";
-import { NodeServices } from "@effect/platform-node";
+import { ArtifactsService } from "@bober-artifacts/core/artifacts";
+import { artifactId, olga } from "@bober-artifacts/core/artifacts/testing";
+import {
+  Artifact,
+  ArtifactTitle,
+  FilePath,
+  MAX_INLINE_BYTES,
+  NewFile,
+  VersionNumber,
+} from "@bober-artifacts/domain/artifacts/artifact";
+import { ArtifactNotFoundError } from "@bober-artifacts/domain/artifacts/artifact.errors";
+import type { User } from "@bober-artifacts/domain/identity/user";
+import { UserId } from "@bober-artifacts/domain/identity/user";
 import { assert, describe, it } from "@effect/vitest";
-import { DateTime, Effect, Layer, Option, Schema } from "effect";
+import { DateTime, Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { McpLayer } from "./mcp.layer.ts";
@@ -15,54 +22,44 @@ const ORIGIN = "http://localhost:23500";
 
 const RESOURCE = `${ORIGIN}/api/mcp`;
 
-const alice = new User({
-  id: UserId.make("user-alice"),
-  name: "Alice",
-  email: "alice@example.com",
-});
-
-const missingId = TodoId.make("3f0c5c1e-8a4b-4c3e-9a51-6f1f2d1b7c10");
-
-const ownedBy = (ownerId: UserId) =>
-  new Todo({
-    id: TodoId.make("7a1d1f0e-2b8c-4f5e-9d3a-0c6b5e4f3a21"),
-    title: TodoTitle.make(`owned by ${ownerId}`),
-    completed: false,
+const ownedBy = (owner: User) =>
+  new Artifact({
+    id: artifactId,
+    title: ArtifactTitle.make(`owned by ${owner.email}`),
+    url: `${ORIGIN}/a/${artifactId}`,
+    ownerEmail: owner.email,
+    access: "owner",
+    version: VersionNumber.make(1),
     createdAt: DateTime.makeUnsafe(0),
+    updatedAt: DateTime.makeUnsafe(0),
   });
 
-const TodosServiceFake = Layer.mock(TodosService)({
-  list: (ownerId) => Effect.succeed([ownedBy(ownerId)]),
-  update: (_ownerId, id) => Effect.fail(new TodoNotFoundError({ id })),
+const ArtifactsServiceFake = Layer.mock(ArtifactsService)({
+  list: (user) => Effect.succeed([ownedBy(user)]),
+  get: (_user, { id }) => Effect.fail(new ArtifactNotFoundError({ id })),
+  publish: (user) => Effect.succeed(ownedBy(user)),
 });
 
 const AuthWithAccessTokens = Layer.mock(Auth)({
-  mcpResourceServer: Option.some({
+  mcpResourceServer: {
     resource: RESOURCE,
     accessTokenUserOf: (token: string) =>
-      token === "alice-token"
-        ? Effect.succeed(alice)
+      token === "olga-token"
+        ? Effect.succeed(olga)
         : Effect.fail(new AccessTokenUserNotFoundError({ userId: UserId.make("user-gone") })),
-  }),
+  },
 });
 
-const AuthWithoutBaseUrl = Layer.mock(Auth)({ mcpResourceServer: Option.none() });
+const serve = Effect.gen(function* () {
+  const { handler, dispose } = HttpRouter.toWebHandler(
+    McpLayer.pipe(Layer.provide(ArtifactsServiceFake), Layer.provide(AuthWithAccessTokens)),
+    { disableLogger: true },
+  );
 
-const serve = (auth: Layer.Layer<Auth>) =>
-  Effect.gen(function* () {
-    const { handler, dispose } = HttpRouter.toWebHandler(
-      McpLayer.pipe(
-        Layer.provide(TodosServiceFake),
-        Layer.provide(auth),
-        Layer.provide(layerSubprocess().pipe(Layer.provide(NodeServices.layer))),
-      ),
-      { disableLogger: true },
-    );
+  yield* Effect.addFinalizer(() => Effect.promise(dispose));
 
-    yield* Effect.addFinalizer(() => Effect.promise(dispose));
-
-    return handler;
-  });
+  return handler;
+});
 
 const PROTOCOL_VERSION = "2026-07-28";
 
@@ -107,7 +104,7 @@ type Json =
 const listTools = (authorization?: string) => mcpRequest("tools/list", {}, authorization);
 
 const callTool = (name: string, args: { readonly [key: string]: Json }) =>
-  mcpRequest("tools/call", { name, arguments: args }, "Bearer alice-token");
+  mcpRequest("tools/call", { name, arguments: args }, "Bearer olga-token");
 
 const JsonRpcError = Schema.Struct({
   error: Schema.Struct({ code: Schema.Finite, message: Schema.String }),
@@ -134,12 +131,7 @@ const ToolError = Schema.Struct({
   }),
 });
 
-const TodoList = Schema.Struct({ todos: Schema.Array(Todo) });
-
-const ProgramResult = Schema.Struct({
-  result: Schema.Array(Schema.String),
-  toolCalls: Schema.Array(Schema.String),
-});
+const ArtifactList = Schema.Struct({ artifacts: Schema.Array(Artifact) });
 
 const lastMessage = (body: string, contentType: string | null) =>
   contentType?.startsWith("text/event-stream") === true
@@ -159,10 +151,10 @@ const read = <S extends Schema.Top>(schema: S, response: Response) =>
 const send = (handler: (request: Request) => Promise<Response>, request: Request) =>
   Effect.promise(() => handler(request));
 
-describe("McpLayer with access tokens", () => {
+describe("McpLayer", () => {
   it.effect("refuses a request without an access token with an RFC 9728 challenge", () =>
     Effect.gen(function* () {
-      const handler = yield* serve(AuthWithAccessTokens);
+      const handler = yield* serve;
 
       const response = yield* send(handler, listTools());
       const body = yield* read(JsonRpcError, response);
@@ -178,7 +170,7 @@ describe("McpLayer with access tokens", () => {
 
   it.effect("refuses an access token whose User is unknown", () =>
     Effect.gen(function* () {
-      const handler = yield* serve(AuthWithAccessTokens);
+      const handler = yield* serve;
 
       const response = yield* send(handler, listTools("Bearer stolen-token"));
 
@@ -189,93 +181,93 @@ describe("McpLayer with access tokens", () => {
 
   it.effect("refuses a scheme other than Bearer", () =>
     Effect.gen(function* () {
-      const handler = yield* serve(AuthWithAccessTokens);
+      const handler = yield* serve;
 
-      const response = yield* send(handler, listTools("DPoP alice-token"));
+      const response = yield* send(handler, listTools("DPoP olga-token"));
 
       assert.strictEqual(response.status, 401);
     }),
   );
 
-  it.effect("lists the Todos tools", () =>
+  it.effect("lists the artifact tools", () =>
     Effect.gen(function* () {
-      const handler = yield* serve(AuthWithAccessTokens);
+      const handler = yield* serve;
 
       const { result } = yield* read(
         ToolList,
-        yield* send(handler, listTools("Bearer alice-token")),
+        yield* send(handler, listTools("Bearer olga-token")),
       );
 
       assert.deepStrictEqual(
         result.tools.map((tool) => tool.name),
-        ["listTodos", "createTodo", "updateTodo", "removeTodo", "search", "execute"],
+        [
+          "listArtifacts",
+          "getArtifact",
+          "readArtifactFile",
+          "publishArtifact",
+          "publishVersion",
+          "restoreVersion",
+          "requestUpload",
+          "updateArtifact",
+          "shareArtifact",
+          "unshareArtifact",
+          "removeArtifact",
+        ],
       );
     }),
   );
 
   it.effect("runs a tool for the Current User the access token names", () =>
     Effect.gen(function* () {
-      const handler = yield* serve(AuthWithAccessTokens);
+      const handler = yield* serve;
 
       const { result } = yield* read(
-        ToolResult(TodoList),
-        yield* send(handler, callTool("listTodos", {})),
+        ToolResult(ArtifactList),
+        yield* send(handler, callTool("listArtifacts", {})),
       );
 
       assert.isFalse(result.isError ?? false);
       assert.deepStrictEqual(
-        result.structuredContent.todos.map((todo) => todo.title),
-        ["owned by user-alice"],
+        result.structuredContent.artifacts.map(({ title }) => title),
+        [ArtifactTitle.make("owned by olga@acme.com")],
       );
     }),
   );
 
-  it.effect("runs a program over the todos as the Current User the access token names", () =>
+  it.effect("takes a publish call as large as the inline limit allows", () =>
     Effect.gen(function* () {
-      const handler = yield* serve(AuthWithAccessTokens);
+      const handler = yield* serve;
+      const base64 = "AAAA".repeat(Math.ceil(MAX_INLINE_BYTES / 3));
 
       const { result } = yield* read(
-        ToolResult(ProgramResult),
+        ToolResult(Artifact),
         yield* send(
           handler,
-          callTool("execute", {
-            code: "const { todos } = await tools.listTodos({}); return todos.map((todo) => todo.title);",
+          callTool("publishArtifact", {
+            title: "Large",
+            files: [NewFile.cases.Base64.make({ path: FilePath.make("index.html"), base64 })],
           }),
         ),
       );
 
-      assert.isFalse(result.isError ?? false);
-      assert.deepStrictEqual(result.structuredContent.result, ["owned by user-alice"]);
-      assert.deepStrictEqual(result.structuredContent.toolCalls, ["listTodos"]);
+      assert.strictEqual(result.structuredContent.id, artifactId);
     }),
   );
 
-  it.effect("returns TodoNotFoundError as a tool error result", () =>
+  it.effect("returns ArtifactNotFoundError as a tool error result", () =>
     Effect.gen(function* () {
-      const handler = yield* serve(AuthWithAccessTokens);
+      const handler = yield* serve;
 
       const { result } = yield* read(
         ToolError,
-        yield* send(handler, callTool("updateTodo", { id: missingId, completed: true })),
+        yield* send(handler, callTool("getArtifact", { id: artifactId })),
       );
 
-      const error = yield* Schema.decodeEffect(Schema.fromJsonString(TodoNotFoundError))(
+      const error = yield* Schema.decodeEffect(Schema.fromJsonString(ArtifactNotFoundError))(
         result.content.map((part) => part.text).join(""),
       );
 
-      assert.strictEqual(error.id, missingId);
-    }),
-  );
-});
-
-describe("McpLayer without AUTH_BASE_URL", () => {
-  it.effect("answers 503", () =>
-    Effect.gen(function* () {
-      const handler = yield* serve(AuthWithoutBaseUrl);
-
-      const response = yield* send(handler, listTools("Bearer alice-token"));
-
-      assert.strictEqual(response.status, 503);
+      assert.strictEqual(error.id, artifactId);
     }),
   );
 });

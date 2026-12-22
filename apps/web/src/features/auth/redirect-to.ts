@@ -1,4 +1,4 @@
-const AFTER_SIGN_IN = "/todos";
+const AFTER_SIGN_IN = "/";
 
 const PROBE_ORIGIN = "https://same-origin.invalid";
 
@@ -21,5 +21,3 @@ export const signInPath = (target: string, expired = false) => {
 
   return `/sign-in?${query.toString()}`;
 };
-
-export const absoluteUrl = (path: string) => new URL(path, globalThis.location.origin).href;

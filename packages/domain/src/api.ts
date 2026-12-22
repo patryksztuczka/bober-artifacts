@@ -1,11 +1,10 @@
 import { HttpApi, OpenApi } from "effect/http-api";
 
-import { SignInMethodsHttpApi } from "./identity/sign-in-methods.http-api.ts";
+import { ArtifactsHttpApi, ViewingHttpApi } from "./artifacts/artifacts.contracts.ts";
 import { HealthHttpApi } from "./system/health.http-api.ts";
-import { TodosHttpApi } from "./todos/todos.contracts.ts";
 
 export class Api extends HttpApi.make("bober-artifacts")
   .add(HealthHttpApi)
-  .add(SignInMethodsHttpApi)
-  .add(TodosHttpApi)
+  .add(ArtifactsHttpApi)
+  .add(ViewingHttpApi)
   .annotateMerge(OpenApi.annotations({ title: "bober-artifacts API" })) {}

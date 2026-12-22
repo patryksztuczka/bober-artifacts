@@ -1,85 +1,104 @@
-import { CloudflareHyperdrive } from "@alchemy.run/better-auth/CloudflareHyperdrive";
+import { CloudflareD1 } from "@alchemy.run/better-auth/CloudflareD1";
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as SQL from "@alchemy.run/sql/Postgres";
+import * as SQL from "@alchemy.run/cloudflare/D1/SQL";
 import { ApiHandler, AuthLayer } from "@bober-artifacts/api/app";
-import { Auth } from "@bober-artifacts/auth";
-import { layerWorkerLoader } from "@bober-artifacts/capability/code-mode";
-import type { WorkerLoaderBinding } from "@bober-artifacts/capability/code-mode";
+import { Installation } from "@bober-artifacts/core/installation";
+import { ArtifactRepositoryLayer } from "@bober-artifacts/database";
+import { CloudflareMailer } from "@bober-artifacts/mail";
+import { AesGcmLinkSigner } from "@bober-artifacts/signing";
+import { R2BlobStore } from "@bober-artifacts/storage";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
-import { Config, Effect, Layer, Redacted } from "effect";
+import { Random } from "alchemy/Random";
+import { Config, Effect, Layer } from "effect";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
-const CODE_SANDBOX = "CODE_SANDBOX";
+interface AssetsBinding {
+  readonly fetch: (request: Request) => Promise<Response>;
+}
 
-const LOCAL_DATABASE_URL = "postgres://postgres:postgres@localhost:5432/app";
-
-const DatabaseUrl = Config.Redacted("DATABASE_URL");
-
-const originOf = (databaseUrl: Redacted.Redacted<string>) => {
-  const url = new URL(Redacted.value(databaseUrl));
-
-  return {
-    scheme: "postgres" as const,
-    host: url.hostname,
-    port: Number(url.port || "5432"),
-    database: url.pathname.slice(1),
-    user: decodeURIComponent(url.username),
-    password: Redacted.make(decodeURIComponent(url.password)),
-  };
-};
-
-const Database = Effect.gen(function* () {
-  if (yield* Alchemy.ALCHEMY_DEV) {
-    const origin = originOf(
-      yield* DatabaseUrl.pipe(Config.withDefault(Redacted.make(LOCAL_DATABASE_URL))),
-    );
-
-    return yield* Cloudflare.Hyperdrive.Connection("Database", {
-      origin,
-      caching: { disabled: true },
-      dev: { ...origin, sslmode: "disable" },
-    });
-  }
-
-  return yield* Cloudflare.Hyperdrive.Connection("Database", {
-    origin: originOf(yield* DatabaseUrl),
-    caching: { disabled: true },
-  });
+const Database = Cloudflare.D1.Database("Database", {
+  migrations: "../../packages/database/migrations",
 });
 
-const WorkerAuthLayer = Layer.unwrap(
-  Effect.map(Database, (connection) => AuthLayer(Auth.layer, CloudflareHyperdrive(connection))),
-);
+const Files = Cloudflare.R2.Bucket("Files");
 
-export default class Api extends Cloudflare.Worker<Api>()(
-  "Api",
-  Effect.map(Config.Port("DEV_API_PORT").pipe(Config.withDefault(1337)), (port) => ({
-    name: "bober-artifacts",
+const Email = Cloudflare.Email.SendEmail("Email");
+
+const settings = Effect.gen(function* () {
+  const port = yield* Config.Port("DEV_API_PORT").pipe(Config.withDefault(1337));
+
+  const base = {
     main: import.meta.url,
     compatibility: { flags: ["nodejs_compat"] },
     assets: {
       directory: "../web/dist",
-      notFoundHandling: "single-page-application",
-      runWorkerFirst: ["/api/*", "/.well-known/*"],
+      notFoundHandling: "single-page-application" as const,
+      runWorkerFirst: true,
     },
     dev: { port, strictPort: true },
-  })),
-  Effect.gen(function* () {
-    const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(Database);
+    workersDev: false,
+  };
 
-    yield* Cloudflare.WorkerLoader(CODE_SANDBOX);
+  if (yield* Alchemy.ALCHEMY_DEV) return base;
+
+  const app = yield* Config.URL("APP_ORIGIN");
+  const content = yield* Config.URL("CONTENT_ORIGIN");
+
+  return { ...base, domain: { name: app.hostname, aliases: [content.hostname] } };
+});
+
+export default class Api extends Cloudflare.Worker<Api>()(
+  "Api",
+  settings,
+  Effect.gen(function* () {
+    const database = yield* Cloudflare.D1.QueryDatabase(yield* Database);
+    const files = yield* Cloudflare.R2.ReadWriteBucket(yield* Files);
+    const email = yield* Cloudflare.Email.Send(yield* Email);
+    const linkSecret = yield* (yield* Random("LinkSecret")).text;
+
+    const InfrastructureLayer = Layer.mergeAll(
+      ArtifactRepositoryLayer.pipe(Layer.provide(SQL.D1Layer(database))),
+      R2BlobStore.layer(files),
+      AesGcmLinkSigner.layer(linkSecret),
+      CloudflareMailer.layerConfig(email),
+      Installation.layerConfig,
+    );
 
     const environment = yield* Cloudflare.WorkerEnvironment;
 
-    // SAFETY: `Cloudflare.WorkerLoader(CODE_SANDBOX)` above declares this binding; Alchemy types the Worker environment as a dictionary it fills in at runtime.
-    const { [CODE_SANDBOX]: loader } = environment as Readonly<
-      Record<typeof CODE_SANDBOX, WorkerLoaderBinding>
-    >;
+    // SAFETY: Alchemy binds ASSETS to every Worker that declares `assets`; it types the Worker environment as a dictionary it fills in at runtime.
+    const { ASSETS } = environment as Readonly<Record<"ASSETS", AssetsBinding>>;
 
-    return yield* ApiHandler(SQL.PostgresLayer({ url: hyperdrive.connectionString })).pipe(
-      Effect.provide(Layer.mergeAll(layerWorkerLoader(loader), Http.Platform)),
+    const serveWebApp = Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const webRequest = yield* Effect.orDie(HttpServerRequest.toWeb(request));
+
+      return HttpServerResponse.fromWeb(yield* Effect.promise(() => ASSETS.fetch(webRequest)));
+    });
+
+    return yield* ApiHandler(serveWebApp).pipe(
+      Effect.provide(
+        AuthLayer.pipe(
+          Layer.provide(CloudflareD1(Database)),
+          Layer.provideMerge(InfrastructureLayer),
+          Layer.merge(Http.Platform),
+        ),
+      ),
     );
   }).pipe(
-    Effect.provide(WorkerAuthLayer.pipe(Layer.provideMerge(Cloudflare.Hyperdrive.ConnectBinding))),
+    Effect.catchTags({
+      InvalidMembersError: Effect.die,
+      InvalidTrustedOriginError: Effect.die,
+      SharedOriginError: Effect.die,
+      TrustedContentOriginError: Effect.die,
+    }),
+    Effect.provide(
+      Layer.mergeAll(
+        Cloudflare.D1.QueryDatabaseBinding,
+        Cloudflare.R2.ReadWriteBucketBinding,
+        Cloudflare.Email.SendBinding,
+      ),
+    ),
   ),
 ) {}

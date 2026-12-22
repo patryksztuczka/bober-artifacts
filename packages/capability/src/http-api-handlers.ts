@@ -1,4 +1,4 @@
-// @effect-diagnostics anyUnknownInErrorContext:off -- the handlers of a list of capabilities are run with their failure types erased; the projected group, RPCs or tools carry each one's failure schema and recover the types for callers.
+// @effect-diagnostics anyUnknownInErrorContext:off -- the handlers of a list of capabilities are run with their failure types erased; the projected group or tools carry each one's failure schema and recover the types for callers.
 import { Effect, Schema } from "effect";
 import type { Layer } from "effect";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";

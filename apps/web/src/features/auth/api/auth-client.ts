@@ -1,16 +1,16 @@
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
-import type { SocialProvider } from "@bober-artifacts/domain/identity/sign-in-methods";
+import { emailOTPClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 const client = createAuthClient({
   basePath: "/api/auth",
   disableDefaultFetchPlugins: true,
-  plugins: [oauthProviderClient()],
+  plugins: [emailOTPClient(), oauthProviderClient()],
 });
 
 export const authClient = { useSession: client.useSession, signOut: client.signOut };
 
-interface AuthFailure {
+export interface AuthFailure {
   readonly ok: false;
   readonly status: number;
   readonly code: string | undefined;
@@ -23,24 +23,10 @@ export type RedirectOutcome = { readonly ok: true; readonly url: string | undefi
 
 export interface AuthGateway {
   readonly isSignedIn: () => Promise<boolean>;
-  readonly signInEmail: (
-    email: string,
-    password: string,
-    callbackURL: string,
-  ) => Promise<RedirectOutcome>;
-  readonly signUpEmail: (
-    name: string,
-    email: string,
-    password: string,
-    callbackURL: string,
-  ) => Promise<AuthOutcome>;
-  readonly signInSocial: (
-    provider: SocialProvider,
-    callbackURL: string,
-  ) => Promise<RedirectOutcome>;
-  readonly sendVerificationEmail: (email: string, callbackURL: string) => Promise<AuthOutcome>;
-  readonly requestPasswordReset: (email: string, redirectTo: string) => Promise<AuthOutcome>;
-  readonly resetPassword: (newPassword: string, token: string) => Promise<AuthOutcome>;
+  readonly accountEmail: () => Promise<string | null>;
+  readonly sendCode: (email: string) => Promise<AuthOutcome>;
+  readonly signInWithCode: (email: string, code: string) => Promise<RedirectOutcome>;
+  readonly signOut: () => Promise<void>;
   readonly answerConsent: (allow: boolean) => Promise<RedirectOutcome>;
   readonly followRedirect: (url: string) => void;
 }
@@ -55,6 +41,7 @@ interface BetterAuthError {
 }
 
 interface Redirect {
+  readonly token?: string | undefined;
   readonly redirect?: boolean | undefined;
   readonly url?: string | undefined;
 }
@@ -89,18 +76,14 @@ const followRedirect = (url: string) => {
 
 export const betterAuthGateway: AuthGateway = {
   isSignedIn: async () => (await client.getSession()).data !== null,
-  signInEmail: async (email, password, callbackURL) =>
-    redirectOutcome(await client.signIn.email({ email, password, callbackURL })),
-  signUpEmail: async (name, email, password, callbackURL) =>
-    outcome(await client.signUp.email({ name, email, password, callbackURL })),
-  signInSocial: async (provider, callbackURL) =>
-    redirectOutcome(await client.signIn.social({ provider, callbackURL })),
-  sendVerificationEmail: async (email, callbackURL) =>
-    outcome(await client.sendVerificationEmail({ email, callbackURL })),
-  requestPasswordReset: async (email, redirectTo) =>
-    outcome(await client.requestPasswordReset({ email, redirectTo })),
-  resetPassword: async (newPassword, token) =>
-    outcome(await client.resetPassword({ newPassword, token })),
+  accountEmail: async () => (await client.getSession()).data?.user.email ?? null,
+  sendCode: async (email) =>
+    outcome(await client.emailOtp.sendVerificationOtp({ email, type: "sign-in" })),
+  signInWithCode: async (email, code) =>
+    redirectOutcome(await client.signIn.emailOtp({ email, otp: code })),
+  signOut: async () => {
+    await client.signOut();
+  },
   answerConsent: async (allow) => redirectOutcome(await client.oauth2.consent({ accept: allow })),
   followRedirect,
 };

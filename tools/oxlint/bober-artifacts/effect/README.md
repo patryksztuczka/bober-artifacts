@@ -1,16 +1,16 @@
 # effect
 
-Oxlint JS plugin (`@bober-artifacts/effect/<rule>`) that enforces the Effect v4 style in [`.agents/skills/effect-best-practices`](../../../.agents/skills/effect-best-practices/SKILL.md). Every message names the reference file that explains it. Ported from `single-source-panel/ssp-audiomatching` (`tools/oxlint/ssp-effect`).
+Oxlint JS plugin (`@bober-artifacts/effect/<rule>`) that enforces the Effect v4 style in [`.agents/skills/effect-best-practices`](../../../../.agents/skills/effect-best-practices/SKILL.md). Every message names the reference file that explains it. Ported from `single-source-panel/ssp-audiomatching` (`tools/oxlint/ssp-effect`).
 
 - One file per rule in `rules/`, with a co-located `RuleTester` test (`pnpm --filter @bober-artifacts/oxlint-plugins test`).
 - No build step: oxlint loads `index.ts` directly.
 - No type information: rules work on syntax plus import resolution. `Effect`, `Schema`, `Layer` and friends are recognised only when bound by an import from `effect`, `@bober-artifacts/effect/*` or `@effect/*`, so a local `const Effect = …` is never flagged.
 
-The rules are on at `error` for `apps/api`, `apps/cli`, `apps/desktop`, `apps/infra` and every package under `packages/` (see [`../lint.config.ts`](../lint.config.ts)), so a new adapter package is covered without a config change. Defaults match this starter's layout; the config repeats the path options so they are visible in one place.
+The rules are on at `error` for `apps/api`, `apps/infra` and every package under `packages/` (see [`../lint.config.ts`](../../lint.config.ts)), so a new adapter package is covered without a config change. Defaults match this repository's layout; the config repeats the path options so they are visible in one place.
 
 ## Rules
 
-The rules, what each flags and the paths they are configured with are listed in [`13-lint-rules.md`](../../../.agents/skills/effect-best-practices/references/13-lint-rules.md).
+The rules, what each flags and the paths they are configured with are listed in [`13-lint-rules.md`](../../../../.agents/skills/effect-best-practices/references/13-lint-rules.md).
 
 ## no-domain-sql's exceptions
 

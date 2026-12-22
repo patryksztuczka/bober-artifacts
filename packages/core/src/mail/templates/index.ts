@@ -1,3 +1,3 @@
-export { confirmEmail } from "./confirm-email.ts";
+export { artifactShared } from "./artifact-shared.ts";
 
-export { resetPassword } from "./reset-password.ts";
+export { signInCode } from "./sign-in-code.ts";

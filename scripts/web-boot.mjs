@@ -20,18 +20,14 @@ const CONTENT_TYPES = {
   ".woff2": "font/woff2",
 };
 
-const SIGNED_OUT_API = new Map([
-  ["/api/auth/get-session", null],
-  [
-    "/api/sign-in-methods",
-    { emailVerificationRequired: true, socialProviders: ["github", "google"] },
-  ],
-]);
+const SIGNED_OUT_API = new Map([["/api/auth/get-session", null]]);
+
+const EMAIL_FIELD = 'input[type="email"]';
 
 const PAGES = [
-  { path: "/", element: 'a[href="/sign-up"]', landsOn: "/" },
-  { path: "/todos", element: 'input[type="email"]', landsOn: "/sign-in?redirectTo=%2Ftodos" },
-  { path: "/no-such-page", element: 'img[src*="not-found"]', landsOn: "/no-such-page" },
+  { path: "/", element: EMAIL_FIELD, landsOn: "/sign-in?redirectTo=%2F" },
+  { path: "/sign-in", element: EMAIL_FIELD, landsOn: "/sign-in" },
+  { path: "/no-such-page", element: 'main section a[href="/"]', landsOn: "/no-such-page" },
 ];
 
 function assetPath(dist, pathname) {

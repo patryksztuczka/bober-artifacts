@@ -6,8 +6,5 @@ export default defineConfig({
     allowOnly: !process.env["CI"],
     passWithNoTests: false,
     fsModuleCachePath: "node_modules/.vitest-cache",
-    include: ["src/**/*.integration.test.ts"],
-    hookTimeout: 120_000,
-    testTimeout: 60_000,
   },
 });

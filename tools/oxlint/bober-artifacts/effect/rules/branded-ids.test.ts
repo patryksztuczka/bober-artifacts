@@ -5,15 +5,15 @@ const error = { messageId: "unbranded" };
 
 tester.run("@bober-artifacts/effect/branded-ids", brandedIdsRule, {
   valid: [
-    'import { Schema } from "effect"; class Todo extends Schema.Class<Todo>("Todo")({ todoId: TodoId, confidence: Schema.Number }) {}',
+    'import { Schema } from "effect"; class Artifact extends Schema.Class<Artifact>("Artifact")({ artifactId: ArtifactId, confidence: Schema.Number }) {}',
     'import { Schema } from "effect"; const Row = Schema.Struct({ name: Schema.String, listId: ReferenceChannelId });',
-    'import { Schema } from "effect"; const TodoId = Schema.String.pipe(Schema.brand("TodoId"));',
-    "const config = { todoId: Schema.String };",
+    'import { Schema } from "effect"; const ArtifactId = Schema.String.pipe(Schema.brand("ArtifactId"));',
+    "const config = { artifactId: Schema.String };",
     'import { Schema } from "effect"; const Row = Schema.Struct({ valid: Schema.Boolean, paid: Schema.String });',
   ],
   invalid: [
     {
-      code: 'import { Schema } from "effect"; class Todo extends Schema.Class<Todo>("Todo")({ todoId: Schema.String }) {}',
+      code: 'import { Schema } from "effect"; class Artifact extends Schema.Class<Artifact>("Artifact")({ artifactId: Schema.String }) {}',
       errors: [error],
     },
     {
@@ -21,7 +21,7 @@ tester.run("@bober-artifacts/effect/branded-ids", brandedIdsRule, {
       errors: [error, error],
     },
     {
-      code: 'import { Schema } from "effect"; class TodoNotFoundError extends Schema.TaggedError<TodoNotFoundError>()("TodoNotFoundError", { todoId: Schema.String }) {}',
+      code: 'import { Schema } from "effect"; class ArtifactNotFoundError extends Schema.TaggedError<ArtifactNotFoundError>()("ArtifactNotFoundError", { artifactId: Schema.String }) {}',
       errors: [error],
     },
     {

@@ -1,14 +1,17 @@
 import { BetterAuth } from "@alchemy.run/better-auth";
-import { expo } from "@better-auth/expo";
 import { mcp } from "@better-auth/mcp";
-import { confirmEmail, Mailer, resetPassword } from "@bober-artifacts/core/mail";
-import type { MailerApi } from "@bober-artifacts/core/mail";
+import { ArtifactStore } from "@bober-artifacts/core/artifacts";
+import { Installation } from "@bober-artifacts/core/installation";
+import { Mailer, signInCode } from "@bober-artifacts/core/mail";
+import { EmailAddress } from "@bober-artifacts/domain/identity/email";
 import { User, UserId } from "@bober-artifacts/domain/identity/user";
 import { RuntimeContext } from "alchemy";
+import { APIError } from "better-auth/api";
 import { getDpopJktFromPayload, verifyJwsAccessToken } from "better-auth/oauth2";
-import { jwt } from "better-auth/plugins";
-import { Config, Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import { emailOTP, jwt } from "better-auth/plugins";
+import { Config, Context, Effect, Layer, Option, Schema } from "effect";
 import type { Headers } from "effect/http";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import {
   AccessTokenUserNotFoundError,
@@ -17,48 +20,18 @@ import {
   SenderConstrainedAccessTokenError,
 } from "./access-token.errors.ts";
 import type { AccessTokenError } from "./access-token.errors.ts";
-import { SocialSignIn } from "./social-sign-in.ts";
-import type { OAuthCredentials } from "./social-sign-in.ts";
+import { codeRequests } from "./code-requests.ts";
+import { AUTH_PATH, isServedPath, MCP_PATH } from "./served-paths.ts";
+import { parseTrustedOrigins } from "./trusted-origins.ts";
 
-interface AccountMailUser {
-  readonly name: string;
-  readonly email: string;
-}
+const CODE_SECONDS = 10 * 60;
 
-type AccountMailTemplate = typeof confirmEmail;
+const CODE_ATTEMPTS = 5;
 
-const providerOptions = (credentials: Option.Option<OAuthCredentials>) =>
-  Option.match(credentials, {
-    onNone: () => ({ enabled: false, clientId: "", clientSecret: "" }),
-    onSome: ({ clientId, clientSecret }) => ({
-      enabled: true,
-      clientId,
-      clientSecret: Redacted.value(clientSecret),
-    }),
-  });
-
-const VERIFICATION_LINK_SECONDS = 24 * 60 * 60;
-
-const RESET_LINK_SECONDS = 60 * 60;
-
-const MOBILE_APP_ORIGINS = [
-  "bober-artifacts://",
-  "bober-artifacts-dev://",
-  "bober-artifacts-preview://",
-];
-
-const trustedOriginsFrom = (value: string) => [
-  ...MOBILE_APP_ORIGINS,
-  ...value
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter((origin) => origin !== ""),
-];
-
-const MCP_PATH = "/api/mcp";
+const SESSION_SECONDS = 7 * 24 * 60 * 60;
 
 const mcpPlugins = (resource: string) => [
-  jwt({ schema: { jwks: { modelName: "jwks" } } }),
+  jwt({ disableSettingJwtHeader: true, schema: { jwks: { modelName: "jwks" } } }),
   mcp({
     loginPage: "/sign-in",
     consentPage: "/oauth/consent",
@@ -78,149 +51,176 @@ const mcpPlugins = (resource: string) => [
   }),
 ];
 
-const AccessTokenSubject = Schema.Struct({ sub: Schema.String });
+const AccessTokenSubject = Schema.Struct({ sub: UserId });
+
+const StoredUser = Schema.Struct(User.fields);
+
+const userFrom = (stored: typeof StoredUser.Encoded) =>
+  Schema.decodeEffect(StoredUser)(stored).pipe(Effect.map((user) => new User(user)));
 
 export interface McpResourceServerApi {
   readonly resource: string;
   readonly accessTokenUserOf: (token: string) => Effect.Effect<User, AccessTokenError>;
 }
 
-interface AuthSecretOption {
-  readonly secret?: Effect.Effect<Redacted.Redacted<string>>;
-}
+const makeAuth = Effect.gen(function* () {
+  const { appOrigin, contentOrigin, isMember } = yield* Installation;
+  const store = yield* ArtifactStore;
+  const mailer = yield* Mailer;
 
-const makeAuth = Effect.fnUntraced(function* (secretOption: AuthSecretOption) {
-  const baseURL = yield* Config.String("AUTH_BASE_URL").pipe(Config.option);
-  const trustedOrigins = yield* Config.String("AUTH_TRUSTED_ORIGINS").pipe(Config.withDefault(""));
-  const social = yield* SocialSignIn;
-  const mailer: MailerApi = yield* Mailer;
+  const trustedOrigins = yield* Config.String("AUTH_TRUSTED_ORIGINS").pipe(
+    Config.withDefault(""),
+    Effect.flatMap((list) => Effect.fromResult(parseTrustedOrigins(list, contentOrigin))),
+  );
+
   const context = yield* Effect.context<never>();
 
-  const deliver = (template: AccountMailTemplate, user: AccountMailUser, url: string) => {
-    const mail = template({
-      name: user.name,
-      email: user.email,
-      url,
-      appUrl: new URL(url).origin,
-    });
+  const run = <A, E>(effect: Effect.Effect<A, E>) =>
+    // BRIDGE: better-auth calls its hooks and mail callbacks through Promises
+    Effect.runPromiseWith(context)(Effect.scoped(effect));
 
-    const sending = mailer
-      .send({ to: { email: user.email, name: user.name }, ...mail })
-      .pipe(Effect.tapError((error) => Effect.logError("account mail failed", error)));
+  const maySignIn = Effect.fn("Auth.maySignIn")(function* (email: string) {
+    const address = Schema.decodeOption(EmailAddress)(email);
 
-    // BRIDGE: better-auth awaits a Promise from its mail callbacks before it answers the request
-    return Effect.runPromiseWith(context)(sending);
+    if (Option.isNone(address)) return false;
+
+    return isMember(address.value) || (yield* store.admits(address.value));
+  });
+
+  const requireAdmitted = async (email: string | undefined) => {
+    if (email === undefined || !(await run(maySignIn(email)))) {
+      throw new APIError("BAD_REQUEST", { code: "INVALID_OTP", message: "Invalid OTP" });
+    }
   };
 
-  const mcpResource = Option.map(baseURL, (origin) => new URL(MCP_PATH, origin).href);
+  const mailCode = Effect.fn("Auth.mailCode")(
+    function* (email: string, code: string) {
+      if (!(yield* maySignIn(email))) return;
+
+      yield* mailer.send({ to: { email }, ...signInCode({ email, code, appUrl: appOrigin }) });
+    },
+    Effect.catchCause((cause) => Effect.logError("sign-in code mail failed", cause)),
+  );
+
+  const resource = new URL(MCP_PATH, appOrigin).href;
 
   const betterAuth = yield* BetterAuth({
-    ...secretOption,
-    basePath: "/api/auth",
-    baseURL: Option.getOrUndefined(baseURL),
-    trustedOrigins: trustedOriginsFrom(trustedOrigins),
+    migrate: false,
+    basePath: AUTH_PATH,
+    baseURL: appOrigin,
+    trustedOrigins: [...trustedOrigins],
     disabledPaths: ["/token"],
-    plugins: [expo(), ...Option.match(mcpResource, { onNone: () => [], onSome: mcpPlugins })],
+    advanced: {
+      disableOriginCheck: false,
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+    },
+    rateLimit: { enabled: true, storage: "database", modelName: "rateLimits" },
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: CODE_SECONDS,
+        allowedAttempts: CODE_ATTEMPTS,
+        storeOTP: "hashed",
+        rateLimit: { window: 60, max: 10 },
+        sendVerificationOTP: ({ email, otp }) => run(mailCode(email, otp)),
+      }),
+      codeRequests(run),
+      ...mcpPlugins(resource),
+    ],
     user: { modelName: "users" },
-    session: { modelName: "sessions" },
+    session: { modelName: "sessions", expiresIn: SESSION_SECONDS, disableSessionRefresh: true },
     account: { modelName: "accounts" },
     verification: { modelName: "verifications" },
-    emailAndPassword: {
-      enabled: true,
-      requireEmailVerification: true,
-      resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
-      sendResetPassword: ({ user, url }) => deliver(resetPassword, user, url),
-    },
-    emailVerification: {
-      sendOnSignUp: true,
-      sendOnSignIn: true,
-      autoSignInAfterVerification: true,
-      expiresIn: VERIFICATION_LINK_SECONDS,
-      sendVerificationEmail: ({ user, url }) => deliver(confirmEmail, user, url),
-    },
-    socialProviders: {
-      github: providerOptions(social.github),
-      google: providerOptions(social.google),
+    databaseHooks: {
+      user: { create: { before: ({ email }) => requireAdmitted(email) } },
+      session: {
+        create: {
+          before: async ({ userId }, endpoint) => {
+            const user = await endpoint?.context.internalAdapter.findUserById(userId);
+
+            await requireAdmitted(user?.email);
+          },
+        },
+      },
     },
   });
 
-  const accessTokenUserOf = (resource: string) =>
-    Effect.fn("Auth.accessTokenUserOf")(function* (token: string) {
-      const instance = yield* betterAuth.auth;
+  const accessTokenUserOf = Effect.fn("Auth.accessTokenUserOf")(function* (token: string) {
+    const instance = yield* betterAuth.auth;
 
-      const context = yield* Effect.tryPromise({
-        try: () => instance.$context,
-        catch: (cause) =>
-          new AccessTokenVerificationUnavailableError({ operation: "readIssuer", cause }),
-      });
+    const context = yield* Effect.tryPromise({
+      try: () => instance.$context,
+      catch: (cause) =>
+        new AccessTokenVerificationUnavailableError({ operation: "readIssuer", cause }),
+    });
 
-      const keys = yield* betterAuth.api
-        .getJwks()
-        .pipe(
-          Effect.mapError(
-            (cause) =>
-              new AccessTokenVerificationUnavailableError({ operation: "readKeys", cause }),
-          ),
-        );
-
-      const claims = yield* Effect.tryPromise({
-        try: () =>
-          verifyJwsAccessToken(token, {
-            jwksFetch: () => Promise.resolve(keys),
-            verifyOptions: {
-              issuer: context.baseURL,
-              audience: resource,
-              requiredClaims: ["azp"],
-            },
-          }),
-        catch: (cause) => new InvalidAccessTokenError({ cause }),
-      });
-
-      if (getDpopJktFromPayload(claims) !== undefined) {
-        return yield* new SenderConstrainedAccessTokenError();
-      }
-
-      const { sub } = yield* Schema.decodeUnknownEffect(AccessTokenSubject)(claims).pipe(
-        Effect.mapError((cause) => new InvalidAccessTokenError({ cause })),
+    const keys = yield* betterAuth.api
+      .getJwks()
+      .pipe(
+        Effect.mapError(
+          (cause) => new AccessTokenVerificationUnavailableError({ operation: "readKeys", cause }),
+        ),
       );
 
-      const user = yield* Effect.tryPromise({
-        try: () => context.internalAdapter.findUserById(sub),
-        catch: (cause) =>
-          new AccessTokenVerificationUnavailableError({ operation: "findUser", cause }),
-      });
+    const claims = yield* Effect.tryPromise({
+      try: () =>
+        verifyJwsAccessToken(token, {
+          jwksFetch: () => Promise.resolve(keys),
+          verifyOptions: {
+            issuer: context.baseURL,
+            audience: resource,
+            requiredClaims: ["azp"],
+          },
+        }),
+      catch: (cause) => new InvalidAccessTokenError({ cause }),
+    });
 
-      if (user === null) {
-        return yield* new AccessTokenUserNotFoundError({ userId: UserId.make(sub) });
-      }
+    if (getDpopJktFromPayload(claims) !== undefined) {
+      return yield* new SenderConstrainedAccessTokenError();
+    }
 
-      return new User({ id: UserId.make(user.id), name: user.name, email: user.email });
-    }, Effect.provide(RuntimeContext.phantom));
+    const { sub } = yield* Schema.decodeUnknownEffect(AccessTokenSubject)(claims).pipe(
+      Effect.mapError((cause) => new InvalidAccessTokenError({ cause })),
+    );
 
-  const mcpResourceServer = Option.map(mcpResource, (resource): McpResourceServerApi => ({
-    resource,
-    accessTokenUserOf: accessTokenUserOf(resource),
-  }));
+    const user = yield* Effect.tryPromise({
+      try: () => context.internalAdapter.findUserById(sub),
+      catch: (cause) =>
+        new AccessTokenVerificationUnavailableError({ operation: "findUser", cause }),
+    });
+
+    if (user === null || !(yield* maySignIn(user.email))) {
+      return yield* new AccessTokenUserNotFoundError({ userId: sub });
+    }
+
+    return yield* userFrom(user).pipe(
+      Effect.mapError(
+        (cause) => new AccessTokenVerificationUnavailableError({ operation: "findUser", cause }),
+      ),
+    );
+  }, Effect.provide(RuntimeContext.phantom));
+
+  const mcpResourceServer: McpResourceServerApi = { resource, accessTokenUserOf };
 
   return {
-    handle: betterAuth.fetch.pipe(Effect.provide(RuntimeContext.phantom)),
+    handle: Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+
+      return isServedPath(new URL(request.url, appOrigin).pathname)
+        ? yield* betterAuth.fetch
+        : HttpServerResponse.empty({ status: 404 });
+    }).pipe(Effect.provide(RuntimeContext.phantom)),
     mcpResourceServer,
-    sessionOf: (headers: Headers.Headers) =>
-      betterAuth
-        .getSession(new globalThis.Headers(Object.entries(headers)))
-        .pipe(Effect.provide(RuntimeContext.phantom)),
+    userOf: Effect.fn("Auth.userOf")(function* (headers: Headers.Headers) {
+      const session = yield* betterAuth.getSession(new globalThis.Headers(Object.entries(headers)));
+
+      return session === null ? Option.none() : Option.some(yield* userFrom(session.user));
+    }, Effect.provide(RuntimeContext.phantom)),
   };
 });
 
-export class Auth extends Context.Service<Auth, Effect.Success<ReturnType<typeof makeAuth>>>()(
+export class Auth extends Context.Service<Auth, Effect.Success<typeof makeAuth>>()(
   "bober-artifacts/auth/Auth",
 ) {
-  static readonly layer = Layer.effect(this, makeAuth({}));
-
-  static readonly layerConfig = Layer.effect(
-    this,
-    Effect.flatMap(Config.Redacted("AUTH_SECRET"), (secret) =>
-      makeAuth({ secret: Effect.succeed(secret) }),
-    ),
-  );
+  static readonly layer = Layer.effect(this, makeAuth);
 }

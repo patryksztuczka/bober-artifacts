@@ -1,26 +1,26 @@
 import { tester } from "../../../rule-tester.ts";
 import { noDomainSqlRule } from "./no-domain-sql.ts";
 
-const domain = "packages/core/src/todos/todo.service.ts";
+const domain = "packages/core/src/artifacts/artifact.service.ts";
 
-const unitTest = "packages/core/src/todos/todo.service.test.ts";
+const unitTest = "packages/core/src/artifacts/artifact.service.test.ts";
 
-const repository = "packages/database/src/todo.repository.ts";
+const repository = "packages/database/src/artifact.repository.ts";
 
-const suite = "packages/core/src/todos/tests/todos.integration.test.ts";
+const suite = "packages/core/src/artifacts/tests/artifacts.integration.test.ts";
 
-const suiteException = { "packages/core/src/**/tests/*.integration.test.ts": "runs on Postgres" };
+const suiteException = { "packages/core/src/**/tests/*.integration.test.ts": "runs on D1" };
 
 tester.run("@bober-artifacts/effect/no-domain-sql", noDomainSqlRule, {
   valid: [
     { code: 'import { Context, Effect, Layer } from "effect";', filename: domain },
     { code: 'import { Schema } from "effect";', filename: domain },
     { code: 'import { HttpApi } from "effect/http-api";', filename: domain },
-    { code: 'import { TodoId } from "@bober-artifacts/domain";', filename: domain },
-    { code: 'import { TodoStore } from "./todo.store.ts";', filename: domain },
+    { code: 'import { ArtifactId } from "@bober-artifacts/domain";', filename: domain },
+    { code: 'import { ArtifactStore } from "./artifact.store.ts";', filename: domain },
     { code: 'import { schema } from "pg-format";', filename: domain },
     { code: 'import { x } from "effect/sqlite-like";', filename: domain },
-    { code: 'const names = await import("./todo" + ".names.ts");', filename: domain },
+    { code: 'const names = await import("./artifact" + ".names.ts");', filename: domain },
     { code: 'const { Effect } = await import("effect");', filename: domain },
     {
       code: 'import { PgClient } from "@effect/sql-pg";\nimport { DatabaseConnection } from "../../../../database/src/database-connection.ts";',
@@ -79,7 +79,7 @@ tester.run("@bober-artifacts/effect/no-domain-sql", noDomainSqlRule, {
       errors: [{ messageId: "package" }],
     },
     {
-      code: 'import { TodoRepositoryLayer } from "@bober-artifacts/database";',
+      code: 'import { ArtifactRepositoryLayer } from "@bober-artifacts/database";',
       filename: domain,
       errors: [{ messageId: "package" }],
     },
@@ -159,7 +159,7 @@ tester.run("@bober-artifacts/effect/no-domain-sql", noDomainSqlRule, {
       errors: [{ messageId: "database" }],
     },
     {
-      code: 'import { seedTodos } from "../../../database/src/testing/seed-todos.ts";',
+      code: 'import { seedArtifacts } from "../../../database/src/testing/seed-artifacts.ts";',
       filename: unitTest,
       errors: [{ messageId: "database" }],
     },
@@ -175,7 +175,7 @@ tester.run("@bober-artifacts/effect/no-domain-sql", noDomainSqlRule, {
     },
     {
       code: "export const store = 1;",
-      filename: "packages/core/src/todos/todo.repository.ts",
+      filename: "packages/core/src/artifacts/artifact.repository.ts",
       errors: [{ messageId: "repository" }],
     },
   ],

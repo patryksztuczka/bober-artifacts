@@ -4,46 +4,49 @@ import { taggedErrorNamingRule } from "./tagged-error-naming.ts";
 const schemaError = (name: string, tag: string): string =>
   `import { Schema } from "effect"; export class ${name} extends Schema.TaggedError<${name}>()("${tag}", { id: Schema.String }) {}`;
 
-const errorsFile = "packages/domain/src/todos/todo.errors.ts";
+const errorsFile = "packages/domain/src/artifacts/artifact.errors.ts";
 
 tester.run("@bober-artifacts/effect/tagged-error-naming", taggedErrorNamingRule, {
   valid: [
-    { code: schemaError("TodoNotFoundError", "TodoNotFoundError"), filename: errorsFile },
+    { code: schemaError("ArtifactNotFoundError", "ArtifactNotFoundError"), filename: errorsFile },
     {
       code: 'import { Data } from "effect"; class TitleTooLongError extends Data.TaggedError("TitleTooLongError")<{ n: number }> {}',
       filename: errorsFile,
     },
-    { code: "class Plain extends Base {}", filename: "packages/core/src/todos/todo.service.ts" },
     {
-      code: schemaError("TodoNotFoundError", "TodoNotFoundError"),
-      filename: "todos/TodoErrors.ts",
+      code: "class Plain extends Base {}",
+      filename: "packages/core/src/artifacts/artifact.service.ts",
+    },
+    {
+      code: schemaError("ArtifactNotFoundError", "ArtifactNotFoundError"),
+      filename: "artifacts/ArtifactErrors.ts",
       options: [{ filePattern: "Errors\\.ts$" }],
     },
     {
-      code: schemaError("TodoNotFoundError", "TodoNotFoundError"),
-      filename: "todos/anywhere.ts",
+      code: schemaError("ArtifactNotFoundError", "ArtifactNotFoundError"),
+      filename: "artifacts/anywhere.ts",
       options: [{ filePattern: "" }],
     },
   ],
   invalid: [
     {
-      code: schemaError("TodoNotFound", "TodoNotFound"),
+      code: schemaError("ArtifactNotFound", "ArtifactNotFound"),
       filename: errorsFile,
       errors: [{ messageId: "suffix" }],
     },
     {
-      code: schemaError("TodoNotFoundError", "NotFound"),
+      code: schemaError("ArtifactNotFoundError", "NotFound"),
       filename: errorsFile,
       errors: [{ messageId: "tag" }],
     },
     {
-      code: schemaError("TodoNotFoundError", "TodoNotFoundError"),
-      filename: "packages/core/src/todos/todo.service.ts",
+      code: schemaError("ArtifactNotFoundError", "ArtifactNotFoundError"),
+      filename: "packages/core/src/artifacts/artifact.service.ts",
       errors: [{ messageId: "location" }],
     },
     {
-      code: schemaError("TodoNotFoundError", "TodoNotFoundError"),
-      filename: "packages/domain/src/todos/TodoErrors.ts",
+      code: schemaError("ArtifactNotFoundError", "ArtifactNotFoundError"),
+      filename: "packages/domain/src/artifacts/ArtifactErrors.ts",
       errors: [{ messageId: "location" }],
     },
     {

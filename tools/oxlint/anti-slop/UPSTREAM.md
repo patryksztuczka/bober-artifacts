@@ -2,7 +2,7 @@
 
 Source: [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop), MIT, Copyright (c) 2026 Dillon Mulroy (`LICENSE`, kept verbatim).
 
-It reached this starter through `single-source-panel/ssp-audiomatching` (`tools/oxlint/anti-slop`), which vendored the plugin without its upstream test suites. `vendor/eslint-stylistic/` keeps its own `LICENSE` and `UPSTREAM.md`.
+It reached the template this project started from through `single-source-panel/ssp-audiomatching` (`tools/oxlint/anti-slop`), which vendored the plugin without its upstream test suites. `vendor/eslint-stylistic/` keeps its own `LICENSE` and `UPSTREAM.md`.
 
 Two plugins live here: `index.ts` (`anti-slop`, 18 rules) and `effect/index.ts` (`anti-slop-effect`, 5 rules). Every rule is on everywhere (see `../lint.config.ts`); this folder itself is in `ignorePatterns`.
 

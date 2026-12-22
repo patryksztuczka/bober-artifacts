@@ -24,7 +24,7 @@ export class AccessTokenUserNotFoundError extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("AccessTokenUserNotFoundError", { userId: UserId }) {
   override get message(): string {
-    return "the access token names no User";
+    return "the access token names no User who may sign in";
   }
 }
 

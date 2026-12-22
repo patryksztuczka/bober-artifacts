@@ -6,22 +6,14 @@
     "./app": "./src/app.layer.ts"
   },
   "scripts": {
-    "dev": "varlock run --path ../.. -- node --watch src/server.ts",
-    "start": "node src/server.ts",
     "test": "vp test"
   },
   "dependencies": {
-    "@alchemy.run/better-auth": "catalog:",
     "@bober-artifacts/auth": "workspace:*",
     "@bober-artifacts/capability": "workspace:*",
     "@bober-artifacts/core": "workspace:*",
-    "@bober-artifacts/database": "workspace:*",
     "@bober-artifacts/domain": "workspace:*",
-    "@bober-artifacts/mail": "workspace:*",
-    "@effect/platform-node": "catalog:",
-    "@effect/sql-pg": "catalog:",
-    "effect": "catalog:",
-    "pg": "8.23.1"
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

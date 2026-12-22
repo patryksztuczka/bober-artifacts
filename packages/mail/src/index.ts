@@ -1,1 +1,1 @@
-export { MailpitMailer } from "./mailpit.ts";
+export { CloudflareMailer } from "./cloudflare-mailer.ts";

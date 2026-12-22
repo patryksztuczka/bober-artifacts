@@ -2,7 +2,7 @@
 
 Oxlint JS plugin (`@bober-artifacts/test-hygiene/<rule>`) against the two ways a red test is turned green without fixing anything: giving it more time and switching it off. The rules run on test files only (`*.test.ts`, `*.test.tsx`, `*.integration.test.ts`); config files such as a package's `vite.config.ts` keep their timeouts, which are the ceiling for every test.
 
-The house rules they enforce are in [`.agents/skills/effect-best-practices/references/11-testing.md`](../../../.agents/skills/effect-best-practices/references/11-testing.md) (`test.flaky`). Vitest backs them up: every package's `vite.config.ts` sets `retry: 0`, `passWithNoTests: false` and `allowOnly: !process.env.CI`.
+The house rules they enforce are in [`.agents/skills/effect-best-practices/references/11-testing.md`](../../../../.agents/skills/effect-best-practices/references/11-testing.md) (`test.flaky`). Vitest backs them up: every package's `vite.config.ts` sets `retry: 0`, `passWithNoTests: false` and `allowOnly: !process.env.CI`.
 
 | Rule                                 | Flags                                                                                                                                                                                                                                                                            |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,7 +16,7 @@ A quarantined test looks like this:
 
 ```ts
 // QUARANTINE: #<issue> <why it is off and when it comes back>
-it.skip("syncs todos", () => {});
+it.skip("syncs artifacts", () => {});
 ```
 
 Ported from the `t3code/no-test-timeout-or-unreasoned-skip`, `t3code/no-real-time-wait-in-tests` and `t3code/no-polling-loop-in-tests` rules of [pingdotgg/t3code](https://github.com/pingdotgg/t3code/tree/main/oxlint-plugin-t3code) (MIT). Differences: the quarantine marker is `QUARANTINE:` with any reason (an issue number is recommended, not required) so it matches this repo's `VENDOR:` / `SAFETY:` / `BRIDGE:` markers; `.only` cannot be quarantined; every timer call in a test file is flagged, not only timers inside a `new Promise`; `sleep` / `delay` helpers count as waits; there is no `.live.test.ts` exemption.

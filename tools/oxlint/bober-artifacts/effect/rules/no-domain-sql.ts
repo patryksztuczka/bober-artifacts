@@ -40,7 +40,7 @@ export const noDomainSqlRule = defineRule({
       package:
         "`{{source}}` talks to the database. A domain module asks a store port (`XStore` in `x.store.ts`) for what it needs, and a repository in packages/database/src/ holds the SQL (see .agents/skills/effect-best-practices/references/05-project-structure.md).",
       database:
-        "`{{source}}` is the database side of the app: the connection, a repository or the Postgres test layer. A domain module asks a store port (`XStore` in `x.store.ts`) for what it needs, and its contract runs on Postgres in packages/database/src/x.repository.integration.test.ts (see .agents/skills/effect-best-practices/references/05-project-structure.md).",
+        "`{{source}}` is the database side of the app: the connection, a repository or the D1 test layer. A domain module asks a store port (`XStore` in `x.store.ts`) for what it needs, and its contract runs on D1 in packages/database/src/x.repository.integration.test.ts (see .agents/skills/effect-best-practices/references/05-project-structure.md).",
       dynamic:
         "This specifier is built at runtime, so the fence cannot tell where it leads: a substitution may climb out of any folder its static head names. Import a static path, or name the file in no-domain-sql's exceptions with its reason (see tools/oxlint/bober-artifacts/effect/README.md).",
       repository:

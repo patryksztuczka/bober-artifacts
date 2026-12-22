@@ -12,11 +12,11 @@ tester.run("@bober-artifacts/effect/no-throw-in-effect", noThrowInEffectRule, {
   ],
   invalid: [
     {
-      code: 'import { Effect } from "effect"; Effect.gen(function* () { if (!todo) throw new Error("unknown"); });',
+      code: 'import { Effect } from "effect"; Effect.gen(function* () { if (!artifact) throw new Error("unknown"); });',
       errors: [error],
     },
     {
-      code: 'import { Effect } from "effect"; const admit = Effect.fn("TodosService.complete")(function* (id) { throw new Error(id); });',
+      code: 'import { Effect } from "effect"; const admit = Effect.fn("ArtifactsService.complete")(function* (id) { throw new Error(id); });',
       errors: [error],
     },
     {

@@ -4,4 +4,4 @@ export { Mailer } from "./mailer.ts";
 
 export type { MailMessage, MailerApi } from "./mailer.ts";
 
-export { confirmEmail, resetPassword } from "./templates/index.ts";
+export { artifactShared, signInCode } from "./templates/index.ts";

@@ -15,40 +15,42 @@ tester.run("@bober-artifacts/effect/layer-config-only-in-roots", layerConfigOnly
     },
     {
       code: "program.pipe(Effect.provide(Database.layerConfig));",
-      filename: "apps/cli/src/commands/migrate.ts",
+      filename: "apps/jobs/src/commands/sweep.ts",
+      options: [{ allow: ["apps/jobs/src/commands/*.ts"] }],
     },
     {
       code: "program.pipe(Effect.provide(Database.layerConfig), NodeRuntime.runMain);",
-      filename: "apps/cli/src/main.ts",
+      filename: "apps/jobs/src/main.ts",
+      options: [{ allow: ["apps/jobs/src/main.ts"] }],
     },
     {
-      code: 'export const layerConfig = PgClient.layerConfig({ url: Config.Redacted("DATABASE_URL") });',
+      code: 'export const layerConfig = ApiClient.layerConfig({ key: Config.Redacted("API_KEY") });',
       filename: "packages/database/src/database.layer.ts",
     },
     {
       code: 'class A { static readonly layerConfig = Layer.unwrap(Effect.map(Config.Number("X"), (x) => A.layer({ x }))); }',
-      filename: "packages/core/src/todos/todo.service.ts",
+      filename: "packages/core/src/artifacts/artifact.service.ts",
     },
     {
       code: "const x = Database.layer({ url, maxConnections: 2 });",
-      filename: "packages/core/src/todos/todo.service.test.ts",
+      filename: "packages/core/src/artifacts/artifact.service.test.ts",
     },
   ],
   invalid: [
     {
-      code: 'layer(TodosService.layer.pipe(Layer.provide(Database.layerConfig)))("x", (it) => {});',
-      filename: "packages/core/src/todos/todo.service.test.ts",
+      code: 'layer(ArtifactsService.layer.pipe(Layer.provide(Database.layerConfig)))("x", (it) => {});',
+      filename: "packages/core/src/artifacts/artifact.service.test.ts",
       errors: [error],
     },
     {
       code: "class A { static readonly layer = this.layerNoDeps.pipe(Layer.provide(Database.layerConfig)); }",
-      filename: "packages/core/src/todos/todo.service.ts",
+      filename: "packages/core/src/artifacts/artifact.service.ts",
       errors: [error],
     },
     {
       code: "program.pipe(Effect.provide(Database.layerConfig));",
-      filename: "apps/cli/src/commands/migrate.ts",
-      options: [{ allow: ["apps/cli/src/main.ts"] }],
+      filename: "apps/jobs/src/commands/sweep.ts",
+      options: [{ allow: ["apps/jobs/src/main.ts"] }],
       errors: [error],
     },
   ],

@@ -4,8 +4,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./code-mode": "./src/code-mode/index.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "test": "vp test"
@@ -14,7 +13,6 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "vite-plus": "catalog:"
   }

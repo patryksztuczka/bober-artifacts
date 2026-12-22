@@ -2,7 +2,7 @@ import { createResourceServerChallenge } from "@better-auth/oauth-provider";
 import { CurrentUser } from "@bober-artifacts/domain/identity/current-user";
 import { APIError } from "better-auth/api";
 import { parseAccessTokenAuthorization } from "better-auth/oauth2";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { Auth } from "./better-auth.ts";
@@ -35,15 +35,10 @@ const unavailable = Effect.succeed(jsonRpcError(503, AUTHENTICATION_UNAVAILABLE)
 
 export const McpAuthenticationLayer = HttpRouter.middleware<{ provides: CurrentUser }>()(
   Effect.gen(function* () {
-    const auth = yield* Auth;
+    const { resource, accessTokenUserOf } = (yield* Auth).mcpResourceServer;
 
     return (httpEffect) =>
       Effect.gen(function* () {
-        if (Option.isNone(auth.mcpResourceServer)) {
-          return yield* unavailable;
-        }
-
-        const { resource, accessTokenUserOf } = auth.mcpResourceServer.value;
         const request = yield* HttpServerRequest.HttpServerRequest;
         const authorization = parseAccessTokenAuthorization(request.headers["authorization"]);
 

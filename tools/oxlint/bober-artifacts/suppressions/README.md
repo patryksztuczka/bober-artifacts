@@ -19,7 +19,7 @@ create(42);
 
 Two more checks back the rule up:
 
-- `reportUnusedDisableDirectives: "error"` in [`../lint.config.ts`](../lint.config.ts): a disable that no longer suppresses anything fails lint, so it cannot outlive the code it was for.
-- `pnpm check:suppressions` ([`scripts/suppressions.mjs`](../../../scripts/suppressions.mjs)) counts suppressions per rule and compares them with [`suppressions.baseline.json`](../../../suppressions.baseline.json). Growth prints a warning (and a GitHub annotation in CI) but never fails: a new suppression is a decision for the reviewer, not for the tool. After a deliberate change, run `pnpm check:suppressions --update` and commit the baseline with it. When the count drops, the script asks for `--update` so the lower number becomes the new ceiling.
+- `reportUnusedDisableDirectives: "error"` in [`../lint.config.ts`](../../lint.config.ts): a disable that no longer suppresses anything fails lint, so it cannot outlive the code it was for.
+- `pnpm check:suppressions` ([`scripts/suppressions.mjs`](../../../../scripts/suppressions.mjs)) counts suppressions per rule and compares them with [`suppressions.baseline.json`](../../../../suppressions.baseline.json). Growth prints a warning (and a GitHub annotation in CI) but never fails: a new suppression is a decision for the reviewer, not for the tool. After a deliberate change, run `pnpm check:suppressions --update` and commit the baseline with it. When the count drops, the script asks for `--update` so the lower number becomes the new ceiling.
 
 Before adding a suppression, try the fix the lint message names. If the rule is wrong for a whole kind of file, change its options in `lint.config.ts` (ask the owner first, see `AGENTS.md`) instead of disabling it line by line.

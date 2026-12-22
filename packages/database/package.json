@@ -6,19 +6,17 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "vp test --project unit",
-    "test:integration": "vp test --project integration"
+    "test:integration": "vp test"
   },
   "dependencies": {
     "@bober-artifacts/core": "workspace:*",
     "@bober-artifacts/domain": "workspace:*",
+    "@effect/sql-d1": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
-    "@effect/sql-pg": "catalog:",
     "@effect/vitest": "catalog:",
-    "@testcontainers/postgresql": "12.2.1",
+    "miniflare": "5.20261210.1",
     "vite-plus": "catalog:"
   }
 }

@@ -1,23 +1,18 @@
-import type { Database as AuthDatabase } from "@alchemy.run/better-auth/Database";
-import { Auth, SocialSignIn } from "@bober-artifacts/auth";
-import { TodosService } from "@bober-artifacts/core/todos";
-import { TodoRepositoryLayer } from "@bober-artifacts/database";
-import { MailpitMailer } from "@bober-artifacts/mail";
-import { Config, Effect, Layer } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerRequest } from "effect/http";
-import type { SqlClient } from "effect/sql";
+import { Auth } from "@bober-artifacts/auth";
+import { ArtifactsService, ContentService } from "@bober-artifacts/core/artifacts";
+import { Installation } from "@bober-artifacts/core/installation";
+import { Effect, Layer } from "effect";
+import { HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { ContentHandler } from "./content/content.handler.ts";
 import { HttpLayer } from "./http/http.layer.ts";
 import { McpLayer } from "./mcp/mcp.layer.ts";
-import { RpcLayer } from "./rpc/rpc.layer.ts";
+import { WebCryptoLayer } from "./web-crypto.layer.ts";
 
-export const AppLayer = Layer.mergeAll(HttpLayer, RpcLayer, McpLayer).pipe(
-  Layer.provide(TodosService.layer),
-  Layer.provide(TodoRepositoryLayer),
+const AppLayer = Layer.mergeAll(HttpLayer, McpLayer).pipe(
+  Layer.provide(ArtifactsService.layer),
+  Layer.provide(WebCryptoLayer),
 );
-
-export const isApiPath = (pathname: string) =>
-  pathname === "/api" || pathname.startsWith("/api/") || pathname.startsWith("/.well-known/");
 
 const isAuthPath = (pathname: string) =>
   pathname === "/api/auth" ||
@@ -25,39 +20,54 @@ const isAuthPath = (pathname: string) =>
   pathname.startsWith("/.well-known/oauth-") ||
   pathname.startsWith("/.well-known/openid-configuration");
 
-const MailerLayer = Layer.unwrap(
-  Effect.map(
-    Config.Literals(["mailpit"], "MAIL_TRANSPORT"),
-    (transport) => ({ mailpit: MailpitMailer.layerConfig })[transport],
-  ),
-);
+const isContentPath = (pathname: string) => /^\/[cu](?:\/|$)/.test(pathname);
 
-export const AuthLayer = <E, R, DE, DR>(
-  auth: Layer.Layer<Auth, E, R>,
-  database: Layer.Layer<AuthDatabase, DE, DR>,
-) =>
-  auth.pipe(
-    Layer.provide(database),
-    Layer.provide(MailerLayer),
-    Layer.provide(SocialSignIn.layerConfig),
+const hostOf = (request: HttpServerRequest.HttpServerRequest, contentUrl: URL) => {
+  const host = request.headers["host"] ?? new URL(request.originalUrl, contentUrl).host;
+  const url = `${contentUrl.protocol}//${host}`;
+
+  return URL.canParse(url) ? new URL(url).host : host;
+};
+
+export const AuthLayer: typeof Auth.layer = Auth.layer;
+
+const isApiPath = (pathname: string) =>
+  pathname === "/api" || pathname.startsWith("/api/") || pathname.startsWith("/.well-known/");
+
+const WEB_APP_HEADERS = {
+  "content-security-policy": "frame-ancestors 'none'",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-content-type-options": "nosniff",
+};
+
+export const ApiHandler = Effect.fnUntraced(function* <E, R>(
+  serveWebApp: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
+) {
+  const auth = yield* Auth;
+  const { contentOrigin } = yield* Installation;
+  const contentUrl = new URL(contentOrigin);
+
+  const app = yield* HttpRouter.toHttpEffect(AppLayer);
+
+  const { respond } = yield* ContentHandler.pipe(
+    Effect.provide(ContentService.layer.pipe(Layer.provide(WebCryptoLayer))),
   );
 
-export const ApiHandler = <E, R>(sql: Layer.Layer<SqlClient.SqlClient, E, R>) =>
-  Effect.gen(function* () {
-    const auth = yield* Auth;
+  return {
+    fetch: Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
 
-    const app = yield* HttpRouter.toHttpEffect(
-      AppLayer.pipe(Layer.provide(sql), Layer.provide(SocialSignIn.layerConfig)),
-    );
+      if (hostOf(request, contentUrl) === contentUrl.host) return yield* respond;
 
-    return {
-      fetch: HttpMiddleware.logger(
-        Effect.gen(function* () {
-          const request = yield* HttpServerRequest.HttpServerRequest;
-          const { pathname } = new URL(request.url, "http://localhost");
+      const { pathname } = new URL(request.url, "http://localhost");
 
-          return isAuthPath(pathname) ? yield* auth.handle : yield* app;
-        }),
-      ),
-    };
-  });
+      if (isContentPath(pathname)) return HttpServerResponse.empty({ status: 404 });
+
+      if (!isApiPath(pathname)) {
+        return HttpServerResponse.setHeaders(yield* serveWebApp, WEB_APP_HEADERS);
+      }
+
+      return yield* HttpMiddleware.logger(isAuthPath(pathname) ? auth.handle : app);
+    }),
+  };
+});
