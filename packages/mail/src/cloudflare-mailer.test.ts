@@ -69,6 +69,7 @@ describe("CloudflareMailer", () => {
       assert.strictEqual(error._tag, "MailDeliveryError");
       assert.strictEqual(error.recipient, "ana@example.com");
       assert.strictEqual(error.reason, "sender not verified");
+      assert.strictEqual(error.message, "the mail was not sent: sender not verified");
     }).pipe(
       Effect.provide(
         mailerOn(
