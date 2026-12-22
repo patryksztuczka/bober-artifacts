@@ -1,6 +1,6 @@
-import { TodoStore } from "@boberstack/core/todos";
-import { UserId } from "@boberstack/domain/identity/user";
-import { TodoId, TodoTitle } from "@boberstack/domain/todos/todo";
+import { TodoStore } from "@bober-artifacts/core/todos";
+import { UserId } from "@bober-artifacts/domain/identity/user";
+import { TodoId, TodoTitle } from "@bober-artifacts/domain/todos/todo";
 import { assert, describe, layer } from "@effect/vitest";
 import { DateTime, Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";

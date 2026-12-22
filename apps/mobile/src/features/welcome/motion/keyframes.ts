@@ -1,4 +1,4 @@
-import type { BeaverPart } from "@boberstack/ui/beaver";
+import type { BeaverPart } from "@bober-artifacts/ui/beaver";
 
 import type { Pivot } from "./matrix.ts";
 

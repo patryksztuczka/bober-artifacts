@@ -1,5 +1,5 @@
-import { TodoTitle } from "@boberstack/domain/todos/todo";
-import type { NewTodo } from "@boberstack/domain/todos/todo";
+import { TodoTitle } from "@bober-artifacts/domain/todos/todo";
+import type { NewTodo } from "@bober-artifacts/domain/todos/todo";
 import { Schema } from "effect";
 import type { Option } from "effect";
 

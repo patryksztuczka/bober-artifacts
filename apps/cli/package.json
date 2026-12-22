@@ -1,16 +1,16 @@
 {
-  "name": "@boberstack/cli",
+  "name": "@bober-artifacts/cli",
   "private": true,
   "bin": {
-    "boberstack": "./src/main.ts"
+    "bober-artifacts": "./src/main.ts"
   },
   "type": "module",
   "scripts": {
     "start": "node src/main.ts"
   },
   "dependencies": {
-    "@boberstack/database": "workspace:*",
-    "@boberstack/domain": "workspace:*",
+    "@bober-artifacts/database": "workspace:*",
+    "@bober-artifacts/domain": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@effect/sql-pg": "catalog:",
     "effect": "catalog:"

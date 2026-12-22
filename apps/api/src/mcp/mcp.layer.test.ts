@@ -1,9 +1,9 @@
-import { AccessTokenUserNotFoundError, Auth } from "@boberstack/auth";
-import { layerSubprocess } from "@boberstack/capability/code-mode";
-import { TodosService } from "@boberstack/core/todos";
-import { User, UserId } from "@boberstack/domain/identity/user";
-import { Todo, TodoId, TodoTitle } from "@boberstack/domain/todos/todo";
-import { TodoNotFoundError } from "@boberstack/domain/todos/todo.errors";
+import { AccessTokenUserNotFoundError, Auth } from "@bober-artifacts/auth";
+import { layerSubprocess } from "@bober-artifacts/capability/code-mode";
+import { TodosService } from "@bober-artifacts/core/todos";
+import { User, UserId } from "@bober-artifacts/domain/identity/user";
+import { Todo, TodoId, TodoTitle } from "@bober-artifacts/domain/todos/todo";
+import { TodoNotFoundError } from "@bober-artifacts/domain/todos/todo.errors";
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { DateTime, Effect, Layer, Option, Schema } from "effect";

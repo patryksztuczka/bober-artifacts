@@ -1,12 +1,12 @@
-import { createTodo, todos } from "@boberstack/client-runtime/todos";
-import { Button } from "@boberstack/ui/components/button";
+import { createTodo, todos } from "@bober-artifacts/client-runtime/todos";
+import { Button } from "@bober-artifacts/ui/components/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@boberstack/ui/components/card";
+} from "@bober-artifacts/ui/components/card";
 import { useAtom, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";

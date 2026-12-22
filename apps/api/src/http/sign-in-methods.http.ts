@@ -1,6 +1,6 @@
-import { enabledProviders, SocialSignIn } from "@boberstack/auth";
-import { Api } from "@boberstack/domain/api";
-import { SignInMethods } from "@boberstack/domain/identity/sign-in-methods";
+import { enabledProviders, SocialSignIn } from "@bober-artifacts/auth";
+import { Api } from "@bober-artifacts/domain/api";
+import { SignInMethods } from "@bober-artifacts/domain/identity/sign-in-methods";
 import { Effect, Layer } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

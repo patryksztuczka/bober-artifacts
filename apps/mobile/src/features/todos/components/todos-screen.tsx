@@ -1,4 +1,4 @@
-import { createTodo, todos } from "@boberstack/client-runtime/todos";
+import { createTodo, todos } from "@bober-artifacts/client-runtime/todos";
 import { useAtom, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";

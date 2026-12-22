@@ -1,5 +1,5 @@
-import { removeTodo, updateTodo } from "@boberstack/client-runtime/todos";
-import type { Todo } from "@boberstack/domain/todos/todo";
+import { removeTodo, updateTodo } from "@bober-artifacts/client-runtime/todos";
+import type { Todo } from "@bober-artifacts/domain/todos/todo";
 import { useAtom } from "@effect/atom-react";
 import { Pressable, Text, View } from "react-native";
 

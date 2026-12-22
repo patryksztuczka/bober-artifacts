@@ -1,9 +1,9 @@
 import { BetterAuth } from "@alchemy.run/better-auth";
 import { expo } from "@better-auth/expo";
 import { mcp } from "@better-auth/mcp";
-import { confirmEmail, Mailer, resetPassword } from "@boberstack/core/mail";
-import type { MailerApi } from "@boberstack/core/mail";
-import { User, UserId } from "@boberstack/domain/identity/user";
+import { confirmEmail, Mailer, resetPassword } from "@bober-artifacts/core/mail";
+import type { MailerApi } from "@bober-artifacts/core/mail";
+import { User, UserId } from "@bober-artifacts/domain/identity/user";
 import { RuntimeContext } from "alchemy";
 import { getDpopJktFromPayload, verifyJwsAccessToken } from "better-auth/oauth2";
 import { jwt } from "better-auth/plugins";
@@ -41,7 +41,11 @@ const VERIFICATION_LINK_SECONDS = 24 * 60 * 60;
 
 const RESET_LINK_SECONDS = 60 * 60;
 
-const MOBILE_APP_ORIGINS = ["boberstack://", "boberstack-dev://", "boberstack-preview://"];
+const MOBILE_APP_ORIGINS = [
+  "bober-artifacts://",
+  "bober-artifacts-dev://",
+  "bober-artifacts-preview://",
+];
 
 const trustedOriginsFrom = (value: string) => [
   ...MOBILE_APP_ORIGINS,
@@ -209,7 +213,7 @@ const makeAuth = Effect.fnUntraced(function* (secretOption: AuthSecretOption) {
 });
 
 export class Auth extends Context.Service<Auth, Effect.Success<ReturnType<typeof makeAuth>>>()(
-  "boberstack/auth/Auth",
+  "bober-artifacts/auth/Auth",
 ) {
   static readonly layer = Layer.effect(this, makeAuth({}));
 

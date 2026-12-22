@@ -30,7 +30,7 @@ export interface MailpitInboxApi {
 }
 
 export class MailpitInbox extends Context.Service<MailpitInbox, MailpitInboxApi>()(
-  "boberstack/mail/testing/MailpitInbox",
+  "bober-artifacts/mail/testing/MailpitInbox",
 ) {
   static readonly layer = (url: URL) =>
     Layer.effect(
@@ -72,7 +72,11 @@ export const MailpitTestLayer = Layer.unwrap(
     );
 
     return Layer.merge(
-      MailpitMailer.layer({ url, fromEmail: "noreply@boberstack.test", fromName: "boberstack" }),
+      MailpitMailer.layer({
+        url,
+        fromEmail: "noreply@bober-artifacts.test",
+        fromName: "bober-artifacts",
+      }),
       MailpitInbox.layer(url),
     );
   }),

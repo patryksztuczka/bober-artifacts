@@ -1,6 +1,6 @@
-import { RpcAuthenticationLayer } from "@boberstack/auth";
-import { toRpcHandlers } from "@boberstack/capability";
-import { TodosRpcs } from "@boberstack/domain/todos/todos.contracts";
+import { RpcAuthenticationLayer } from "@bober-artifacts/auth";
+import { toRpcHandlers } from "@bober-artifacts/capability";
+import { TodosRpcs } from "@bober-artifacts/domain/todos/todos.contracts";
 import { Layer } from "effect";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 

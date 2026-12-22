@@ -1,8 +1,8 @@
 import type { Database as AuthDatabase } from "@alchemy.run/better-auth/Database";
-import { Auth, SocialSignIn } from "@boberstack/auth";
-import { TodosService } from "@boberstack/core/todos";
-import { TodoRepositoryLayer } from "@boberstack/database";
-import { MailpitMailer } from "@boberstack/mail";
+import { Auth, SocialSignIn } from "@bober-artifacts/auth";
+import { TodosService } from "@bober-artifacts/core/todos";
+import { TodoRepositoryLayer } from "@bober-artifacts/database";
+import { MailpitMailer } from "@bober-artifacts/mail";
 import { Config, Effect, Layer } from "effect";
 import { HttpMiddleware, HttpRouter, HttpServerRequest } from "effect/http";
 import type { SqlClient } from "effect/sql";

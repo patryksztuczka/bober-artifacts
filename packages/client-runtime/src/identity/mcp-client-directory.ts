@@ -1,5 +1,5 @@
-import { UnauthorizedError } from "@boberstack/domain/identity/authentication.errors";
-import { McpClientId } from "@boberstack/domain/identity/mcp-client";
+import { UnauthorizedError } from "@bober-artifacts/domain/identity/authentication.errors";
+import { McpClientId } from "@bober-artifacts/domain/identity/mcp-client";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
@@ -36,7 +36,7 @@ export interface McpClientDirectoryApi {
 export class McpClientDirectory extends Context.Service<
   McpClientDirectory,
   McpClientDirectoryApi
->()("boberstack/client-runtime/identity/McpClientDirectory") {}
+>()("bober-artifacts/client-runtime/identity/McpClientDirectory") {}
 
 const PublicClient = Schema.Struct({
   client_id: McpClientId,

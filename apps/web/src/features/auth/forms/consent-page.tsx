@@ -1,5 +1,5 @@
-import { mcpClientProfile } from "@boberstack/client-runtime/identity";
-import { Button } from "@boberstack/ui/components/button";
+import { mcpClientProfile } from "@bober-artifacts/client-runtime/identity";
+import { Button } from "@bober-artifacts/ui/components/button";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Match } from "effect";
 import { AsyncResult } from "effect/reactivity";

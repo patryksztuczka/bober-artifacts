@@ -1,7 +1,7 @@
-import { clientLayer } from "@boberstack/client-runtime/atom-runtime";
-import { McpClientDirectory, SignInMethodsClient } from "@boberstack/client-runtime/identity";
-import { TodosClient } from "@boberstack/client-runtime/todos";
-import { Todo, TodoId } from "@boberstack/domain/todos/todo";
+import { clientLayer } from "@bober-artifacts/client-runtime/atom-runtime";
+import { McpClientDirectory, SignInMethodsClient } from "@bober-artifacts/client-runtime/identity";
+import { TodosClient } from "@bober-artifacts/client-runtime/todos";
+import { Todo, TodoId } from "@bober-artifacts/domain/todos/todo";
 import { RegistryProvider } from "@effect/atom-react";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";

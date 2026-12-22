@@ -1,4 +1,4 @@
-import { onSessionExpired } from "@boberstack/client-runtime/session";
+import { onSessionExpired } from "@bober-artifacts/client-runtime/session";
 import { RegistryContext } from "@effect/atom-react";
 import { useContext, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";

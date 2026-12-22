@@ -1,12 +1,12 @@
-import { implement } from "@boberstack/capability";
-import { TodosService } from "@boberstack/core/todos";
-import { CurrentUser } from "@boberstack/domain/identity/current-user";
+import { implement } from "@bober-artifacts/capability";
+import { TodosService } from "@bober-artifacts/core/todos";
+import { CurrentUser } from "@bober-artifacts/domain/identity/current-user";
 import {
   CreateTodo,
   ListTodos,
   RemoveTodo,
   UpdateTodo,
-} from "@boberstack/domain/todos/todos.contracts";
+} from "@bober-artifacts/domain/todos/todos.contracts";
 import { Effect } from "effect";
 
 export const TodosCapabilities = [

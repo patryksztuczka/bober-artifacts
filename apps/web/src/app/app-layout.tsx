@@ -1,4 +1,4 @@
-import { Button } from "@boberstack/ui/components/button";
+import { Button } from "@bober-artifacts/ui/components/button";
 import { Link, Outlet, useNavigate } from "react-router";
 
 import { authClient } from "../features/auth/index.ts";

@@ -11,10 +11,10 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@boberstack/ui/components",
-    "utils": "@boberstack/ui/lib/utils",
-    "ui": "@boberstack/ui/components",
-    "lib": "@boberstack/ui/lib",
-    "hooks": "@boberstack/ui/hooks"
+    "components": "@bober-artifacts/ui/components",
+    "utils": "@bober-artifacts/ui/lib/utils",
+    "ui": "@bober-artifacts/ui/components",
+    "lib": "@bober-artifacts/ui/lib",
+    "hooks": "@bober-artifacts/ui/hooks"
   }
 }

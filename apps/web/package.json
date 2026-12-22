@@ -1,5 +1,5 @@
 {
-  "name": "@boberstack/web",
+  "name": "@bober-artifacts/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,9 +11,9 @@
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.14",
-    "@boberstack/client-runtime": "workspace:*",
-    "@boberstack/domain": "workspace:*",
-    "@boberstack/ui": "workspace:*",
+    "@bober-artifacts/client-runtime": "workspace:*",
+    "@bober-artifacts/domain": "workspace:*",
+    "@bober-artifacts/ui": "workspace:*",
     "@effect/atom-react": "catalog:",
     "@fontsource-variable/archivo": "5.3.0",
     "@fontsource-variable/jetbrains-mono": "5.3.0",

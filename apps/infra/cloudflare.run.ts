@@ -8,7 +8,7 @@ const StateLayer = Layer.unwrap(
   Effect.gen(function* () {
     const dev = yield* Alchemy.ALCHEMY_DEV;
 
-    return dev ? Alchemy.localState() : Cloudflare.state({ name: "boberstack" });
+    return dev ? Alchemy.localState() : Cloudflare.state({ name: "bober-artifacts" });
   }).pipe(Effect.orDie),
 );
 
@@ -17,7 +17,7 @@ const EXPECTED_ACCOUNT_ID = Option.none<string>();
 const wrongAccount = (expected: string, resolved: string) =>
   new Config.ConfigError(
     new ConfigProvider.SourceError({
-      message: `This stack belongs to Cloudflare account ${expected} (EXPECTED_ACCOUNT_ID in apps/infra/cloudflare.run.ts), but the credentials in use are for account ${resolved}. Connect the right account with \`alchemy profile edit --profile boberstack --reconfigure Cloudflare\`. With a token login, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for account ${expected}.`,
+      message: `This stack belongs to Cloudflare account ${expected} (EXPECTED_ACCOUNT_ID in apps/infra/cloudflare.run.ts), but the credentials in use are for account ${resolved}. Connect the right account with \`alchemy profile edit --profile bober-artifacts --reconfigure Cloudflare\`. With a token login, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for account ${expected}.`,
     }),
   );
 
@@ -36,7 +36,7 @@ const AccountGuard = Effect.gen(function* () {
 });
 
 export default Alchemy.Stack(
-  "Boberstack",
+  "BoberArtifacts",
   {
     providers: Cloudflare.providers(),
     state: StateLayer,

@@ -1,5 +1,5 @@
-import { UserId } from "@boberstack/domain/identity/user";
-import { Todo, TodoId, TodoTitle } from "@boberstack/domain/todos/todo";
+import { UserId } from "@bober-artifacts/domain/identity/user";
+import { Todo, TodoId, TodoTitle } from "@bober-artifacts/domain/todos/todo";
 import { assert, describe, it } from "@effect/vitest";
 import { DateTime, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";

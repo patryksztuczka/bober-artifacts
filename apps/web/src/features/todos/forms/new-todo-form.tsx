@@ -1,6 +1,6 @@
-import type { NewTodo } from "@boberstack/domain/todos/todo";
-import { Button } from "@boberstack/ui/components/button";
-import { Input } from "@boberstack/ui/components/input";
+import type { NewTodo } from "@bober-artifacts/domain/todos/todo";
+import { Button } from "@bober-artifacts/ui/components/button";
+import { Input } from "@bober-artifacts/ui/components/input";
 import { effectTsResolver } from "@hookform/resolvers/effect-ts";
 import { useForm, useFormState } from "react-hook-form";
 

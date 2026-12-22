@@ -1,8 +1,8 @@
-import { removeTodo, updateTodo } from "@boberstack/client-runtime/todos";
-import type { Todo } from "@boberstack/domain/todos/todo";
-import { Button } from "@boberstack/ui/components/button";
-import { Checkbox } from "@boberstack/ui/components/checkbox";
-import { Label } from "@boberstack/ui/components/label";
+import { removeTodo, updateTodo } from "@bober-artifacts/client-runtime/todos";
+import type { Todo } from "@bober-artifacts/domain/todos/todo";
+import { Button } from "@bober-artifacts/ui/components/button";
+import { Checkbox } from "@bober-artifacts/ui/components/checkbox";
+import { Label } from "@bober-artifacts/ui/components/label";
 import { useAtom } from "@effect/atom-react";
 import { Trash2Icon } from "lucide-react";
 

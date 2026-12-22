@@ -1,4 +1,4 @@
-import { cn } from "@boberstack/ui/lib/utils";
+import { cn } from "@bober-artifacts/ui/lib/utils";
 
 import { m } from "../../paraglide/messages.js";
 

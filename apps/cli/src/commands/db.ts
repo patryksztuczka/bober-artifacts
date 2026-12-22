@@ -1,4 +1,4 @@
-import { sqlFileMigrations } from "@boberstack/database";
+import { sqlFileMigrations } from "@bober-artifacts/database";
 import { NodeServices } from "@effect/platform-node";
 import { PgClient } from "@effect/sql-pg";
 import { Config, Console, Effect, Layer, Redacted } from "effect";

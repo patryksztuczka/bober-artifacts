@@ -10,19 +10,19 @@ interface Variant {
 
 export const VARIANTS: Readonly<Record<AppVariant, Variant>> = {
   development: {
-    name: "boberstack (dev)",
-    identifier: "com.boberstack.app.dev",
-    scheme: "boberstack-dev",
+    name: "bober-artifacts (dev)",
+    identifier: "com.boberartifacts.app.dev",
+    scheme: "bober-artifacts-dev",
   },
   preview: {
-    name: "boberstack (preview)",
-    identifier: "com.boberstack.app.preview",
-    scheme: "boberstack-preview",
+    name: "bober-artifacts (preview)",
+    identifier: "com.boberartifacts.app.preview",
+    scheme: "bober-artifacts-preview",
   },
   production: {
-    name: "boberstack",
-    identifier: "com.boberstack.app",
-    scheme: "boberstack",
+    name: "bober-artifacts",
+    identifier: "com.boberartifacts.app",
+    scheme: "bober-artifacts",
   },
 };
 
@@ -45,7 +45,7 @@ export const appConfig = (variant: AppVariant, apiUrl: string | undefined): Expo
 
   return {
     name,
-    slug: "boberstack",
+    slug: "bober-artifacts",
     scheme,
     version: "0.1.0",
     platforms: ["ios", "android"],

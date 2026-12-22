@@ -8,13 +8,13 @@ import type { CurrentUser } from "./current-user.ts";
 export class HttpAuthentication extends HttpApiMiddleware.Service<
   HttpAuthentication,
   { provides: CurrentUser }
->()("boberstack/domain/identity/HttpAuthentication", {
+>()("bober-artifacts/domain/identity/HttpAuthentication", {
   error: [UnauthorizedError, AuthenticationUnavailableError],
 }) {}
 
 export class RpcAuthentication extends RpcMiddleware.Service<
   RpcAuthentication,
   { provides: CurrentUser }
->()("boberstack/domain/identity/RpcAuthentication", {
+>()("bober-artifacts/domain/identity/RpcAuthentication", {
   error: Schema.Union([UnauthorizedError, AuthenticationUnavailableError]),
 }) {}

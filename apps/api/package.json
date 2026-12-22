@@ -1,5 +1,5 @@
 {
-  "name": "@boberstack/api",
+  "name": "@bober-artifacts/api",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,12 +12,12 @@
   },
   "dependencies": {
     "@alchemy.run/better-auth": "catalog:",
-    "@boberstack/auth": "workspace:*",
-    "@boberstack/capability": "workspace:*",
-    "@boberstack/core": "workspace:*",
-    "@boberstack/database": "workspace:*",
-    "@boberstack/domain": "workspace:*",
-    "@boberstack/mail": "workspace:*",
+    "@bober-artifacts/auth": "workspace:*",
+    "@bober-artifacts/capability": "workspace:*",
+    "@bober-artifacts/core": "workspace:*",
+    "@bober-artifacts/database": "workspace:*",
+    "@bober-artifacts/domain": "workspace:*",
+    "@bober-artifacts/mail": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@effect/sql-pg": "catalog:",
     "effect": "catalog:",

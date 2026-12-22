@@ -1,4 +1,4 @@
-import { confirmEmail, Mailer } from "@boberstack/core/mail";
+import { confirmEmail, Mailer } from "@bober-artifacts/core/mail";
 import { assert, describe, layer } from "@effect/vitest";
 import { Effect } from "effect";
 
@@ -27,7 +27,7 @@ describe("Mailer on Mailpit", () => {
 
         assert.strictEqual(delivered.Subject, "Confirm your email");
         assert.deepStrictEqual(delivered.To, [{ Name: "Ana", Address: "ana@example.com" }]);
-        assert.strictEqual(delivered.From.Address, "noreply@boberstack.test");
+        assert.strictEqual(delivered.From.Address, "noreply@bober-artifacts.test");
         assert.include(delivered.Text, link);
         assert.include(delivered.HTML, link.replaceAll("&", "&amp;"));
       }),

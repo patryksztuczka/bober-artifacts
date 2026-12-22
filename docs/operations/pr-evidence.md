@@ -26,23 +26,23 @@ The starter ships the script, [`.agents/skills/file-pr/scripts/pr-evidence.mjs`]
 Once, by someone who can create buckets on the project's Cloudflare account:
 
 ```sh
-pnpm dlx cf@1.2.0 auth create boberstack
+pnpm dlx cf@1.2.0 auth create bober-artifacts
 pnpm -s pr-evidence setup
 ```
 
-It creates the bucket `boberstack-pr-evidence`, opens its `r2.dev` address and sets the lifecycle rule, then prints the address. Running it again changes nothing. `pnpm init:project` renames the bucket and the profile with the project.
+It creates the bucket `bober-artifacts-pr-evidence`, opens its `r2.dev` address and sets the lifecycle rule, then prints the address. Running it again changes nothing. `pnpm init:project` renames the bucket and the profile with the project.
 
 Then each person or agent that uploads:
 
 ```sh
-pnpm dlx cf@1.2.0 auth create boberstack
+pnpm dlx cf@1.2.0 auth create bober-artifacts
 brew install ffmpeg
 ```
 
-`cf auth create boberstack` signs in to Cloudflare in the browser and saves the login as the `cf` profile `boberstack`. The script passes `--profile boberstack` to every `cf` command, so a login made for another project cannot upload here. Without the profile it fails and names this command. Set `CLOUDFLARE_ACCOUNT_ID` when the profile reaches more than one account. ffmpeg is needed for recordings only.
+`cf auth create bober-artifacts` signs in to Cloudflare in the browser and saves the login as the `cf` profile `bober-artifacts`. The script passes `--profile bober-artifacts` to every `cf` command, so a login made for another project cannot upload here. Without the profile it fails and names this command. Set `CLOUDFLARE_ACCOUNT_ID` when the profile reaches more than one account. ffmpeg is needed for recordings only.
 
 ## Take it out
 
 To keep the drag-and-drop workflow instead, delete `.agents/skills/file-pr/scripts/`, the `pr-evidence` script in `package.json`, this page, and the `pr-evidence` lines in the `file-pr` and `verify-web` skills, `AGENTS.md`, `docs/README.md`, the `keep-or-cut` skill and `.github/pull_request_template.md`.
 
-To delete a bucket you set up, empty and delete `boberstack-pr-evidence` in the Cloudflare dashboard under R2.
+To delete a bucket you set up, empty and delete `bober-artifacts-pr-evidence` in the Cloudflare dashboard under R2.

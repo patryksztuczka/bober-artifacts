@@ -1,4 +1,4 @@
-import { Button } from "@boberstack/ui/components/button";
+import { Button } from "@bober-artifacts/ui/components/button";
 import { effectTsResolver } from "@hookform/resolvers/effect-ts";
 import { useState } from "react";
 import { useForm, useFormState } from "react-hook-form";

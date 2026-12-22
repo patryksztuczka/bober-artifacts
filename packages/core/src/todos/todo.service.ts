@@ -1,6 +1,6 @@
-import type { UserId } from "@boberstack/domain/identity/user";
-import type { NewTodo, Todo, TodoId, TodoPatch } from "@boberstack/domain/todos/todo";
-import { TodoNotFoundError } from "@boberstack/domain/todos/todo.errors";
+import type { UserId } from "@bober-artifacts/domain/identity/user";
+import type { NewTodo, Todo, TodoId, TodoPatch } from "@bober-artifacts/domain/todos/todo";
+import { TodoNotFoundError } from "@bober-artifacts/domain/todos/todo.errors";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { TodoStore } from "./todo.store.ts";
@@ -17,7 +17,7 @@ export interface TodosServiceApi {
 }
 
 export class TodosService extends Context.Service<TodosService, TodosServiceApi>()(
-  "boberstack/core/todos/TodosService",
+  "bober-artifacts/core/todos/TodosService",
   {
     make: Effect.gen(function* () {
       const store = yield* TodoStore;

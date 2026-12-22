@@ -1,5 +1,5 @@
-import type { SocialProvider } from "@boberstack/domain/identity/sign-in-methods";
-import { Button } from "@boberstack/ui/components/button";
+import type { SocialProvider } from "@bober-artifacts/domain/identity/sign-in-methods";
+import { Button } from "@bober-artifacts/ui/components/button";
 import { useState } from "react";
 
 import { m } from "../../../paraglide/messages.js";
