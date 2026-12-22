@@ -65,10 +65,10 @@ const ConsentForm = ({
       description={m.auth_consent_description({ client })}
     >
       <ul className="flex flex-col gap-3 rounded-[10px] bg-muted px-4 py-4 text-[15px]">
-        {request.scopes.map((scope) => (
-          <li key={scope} className="flex items-center gap-3">
+        {[m.auth_consent_artifacts(), ...request.scopes.map(scopeLabel)].map((permission) => (
+          <li key={permission} className="flex items-center gap-3">
             <CheckIcon aria-hidden="true" className="size-4 text-brand" />
-            {scopeLabel(scope)}
+            {permission}
           </li>
         ))}
       </ul>

@@ -17,6 +17,7 @@
   "auth_consent_returns_to": "Either way, you go back to {host}.",
   "auth_consent_allow": "Allow",
   "auth_consent_deny": "Deny",
+  "auth_consent_artifacts": "Read, publish, change, share and delete artifacts as you",
   "auth_consent_scope_openid": "Confirm who you are",
   "auth_consent_scope_profile": "See your name and profile picture",
   "auth_consent_scope_email": "See your email address",

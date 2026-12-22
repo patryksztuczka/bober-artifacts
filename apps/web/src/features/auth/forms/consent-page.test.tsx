@@ -42,6 +42,7 @@ describe("ConsentPage", () => {
       screen.getByText("Claude is asking to act for you. If you allow it, it can:"),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Read, publish, change, share and delete artifacts as you",
       "Confirm who you are",
       "See your name and profile picture",
       "See your email address",

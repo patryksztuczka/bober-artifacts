@@ -86,7 +86,7 @@ If the state Worker is ever deleted, `pnpm --filter @bober-artifacts/infra run d
 
 ## When someone leaves
 
-Removing an address from `MEMBERS` and deploying stops that person from publishing new artifacts. It also stops a new sign-in, unless something is shared with their address or domain. It does not end what is already open: they stay signed in for up to 7 days, and an assistant they connected renews its own access for longer than that, because every renewal lasts another 30 days. Until then they reach the artifacts they own and those shared with them.
+Removing an address from `MEMBERS` and deploying stops that person from publishing new artifacts. It also stops a new sign-in, unless something is shared with their address or domain. It does not end a browser session that is already open: they stay signed in for up to 7 days and reach the artifacts they own and those shared with them. An assistant they connected is refused from then on, unless something is still shared with their address or domain; then it keeps its access and renews it, and every renewal lasts another 30 days.
 
 To cut someone off:
 
