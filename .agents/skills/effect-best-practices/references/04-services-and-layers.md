@@ -9,30 +9,29 @@ Dependency injection is where Effect shapes the code most. A service is a named 
 A service is a class extending `Context.Service<Self, Api>()(id, { make })`. The API type comes first, so the contract is readable at the top of the file and an implementation cannot widen its error type (`@bober-artifacts/effect/service-explicit-shape`). `make` captures every dependency once, so the methods themselves require nothing. Methods are `Effect.fn` ([08](08-observability.md)).
 
 ```ts
-// packages/core/src/todos/todo.service.ts
-export interface TodosServiceApi {
-  readonly list: (owner: UserId) => Effect.Effect<ReadonlyArray<Todo>, TodoStorageError>;
-  readonly create: (owner: UserId, input: NewTodo) => Effect.Effect<Todo, TodoStorageError>;
-  readonly update: (
-    owner: UserId,
-    id: TodoId,
-    patch: TodoPatch,
-  ) => Effect.Effect<Todo, TodoNotFoundError | TodoStorageError>;
+// packages/core/src/artifacts/content.service.ts, shortened
+export interface ContentServiceApi {
+  readonly readContent: (
+    token: string,
+    path: string,
+  ) => Effect.Effect<ContentFile, ContentNotFoundError>;
 }
 
-export class TodosService extends Context.Service<TodosService, TodosServiceApi>()(
-  "bober-artifacts/core/todos/TodosService",
+export class ContentService extends Context.Service<ContentService, ContentServiceApi>()(
+  "bober-artifacts/core/artifacts/ContentService",
   {
     make: Effect.gen(function* () {
-      const store = yield* TodoStore;
+      const store = yield* ArtifactStore;
+      const blobs = yield* BlobStore;
 
-      const list = Effect.fn("TodosService.list")(function* (owner: UserId) {
-        return yield* store.listByOwner(owner);
+      const readContent = Effect.fn("ContentService.readContent")(function* (
+        token: string,
+        path: string,
+      ) {
+        // …
       });
 
-      // create, update …
-
-      return { list, create, update };
+      return { readContent };
     }),
   },
 ) {
@@ -42,13 +41,13 @@ export class TodosService extends Context.Service<TodosService, TodosServiceApi>
 
 Name an API type `XxxApi`. The word "shape" is banned in symbol names (`anti-slop/no-shape-in-symbol-names`).
 
-Consumers write `const todos = yield* TodosService`. v4 has no accessors (`TodosService.list(…)` as a static) and no `Effect.Service` with a generated `.Default`.
+Consumers write `const artifacts = yield* ArtifactsService`. v4 has no accessors (`ArtifactsService.list(…)` as a static) and no `Effect.Service` with a generated `.Default`.
 
 ### services.placement: features are service methods, transports stay thin
 
-A feature is a method on the service of its context in `packages/core/src/<context>/`. Extend the service that already owns the domain; add a new one only when none does. A capability, `implement(contract, handler)` in `apps/api/src/capabilities/`, does three things: read what the transport provides (`CurrentUser`), call one service method, and map the service's typed errors to the contract's `failure`; an error the contract already declares passes through. The transport decodes the input before the handler runs. Storage, network calls, multi-step work, retries and rollback belong in the service, so HttpApi, RPC, MCP and every other composition root reach the same behaviour and a test reaches it without a transport. `apps/api/src/capabilities/todos.capabilities.ts` is the reference.
+A feature is a method on the service of its context in `packages/core/src/<context>/`. Extend the service that already owns the domain; add a new one only when none does. A capability, `implement(contract, handler)` in `apps/api/src/capabilities/`, does three things: read what the transport provides (`CurrentUser`), call one service method, and map the service's typed errors to the contract's `failure`; an error the contract already declares passes through. The transport decodes the input before the handler runs. Storage, network calls, multi-step work, retries and rollback belong in the service, so HttpApi and MCP reach the same behaviour and a test reaches it without a transport. `apps/api/src/capabilities/artifacts.capabilities.ts` is the reference.
 
-Clock and Random are default services ([01](01-default-services.md)), so code that reads them is Effect code but needs no layer. A module-level function is pure: same input, same output, no `yield*`. Pure functions live in a plainly named file (`todo-title.ts`) and get unit or property tests without layers.
+Clock and Random are default services ([01](01-default-services.md)), so code that reads them is Effect code but needs no layer. A module-level function is pure: same input, same output, no `yield*`. Pure functions live in a plainly named file (`mime.ts`) and get unit or property tests without layers.
 
 ### services.layerNames: `layer` plus a descriptive suffix
 
@@ -63,27 +62,33 @@ Never `Live`, `Default` or `FooLive` (`@bober-artifacts/effect/layer-naming`).
 
 ### services.wiring: `layer` wires services, not infrastructure
 
-`Service.layer` provides the services it depends on and leaves infrastructure open: stores, `SqlClient`, `Crypto`, HTTP clients. The composition root provides infrastructure exactly once.
+`Service.layer` provides the services it depends on and leaves infrastructure open: stores, `Mailer`, `Crypto`, HTTP clients. The composition root provides infrastructure exactly once.
 
 ```ts
 // a service that uses another service
 static readonly layerNoDeps = Layer.effect(this, this.make);
-static readonly layer = this.layerNoDeps.pipe(Layer.provide(TodoTitlePolicy.layer));
+static readonly layer = this.layerNoDeps.pipe(Layer.provide(OtherService.layer));
 
-// apps/api/src/app.layer.ts: the composition root
-export const AppLayer = Layer.mergeAll(HttpLayer, RpcLayer).pipe(
-  Layer.provide(TodosService.layer),
-  Layer.provide(TodoRepository.layer),
-  Layer.provide(DatabaseLayer),
+// apps/api/src/app.layer.ts: services wired, infrastructure open
+const AppLayer = Layer.mergeAll(HttpLayer, McpLayer).pipe(
+  Layer.provide(ArtifactsService.layer),
   Layer.provide(WebCryptoLayer),
+);
+
+// apps/infra/src/worker.ts: the composition root provides the adapters over the Worker's bindings
+const InfrastructureLayer = Layer.mergeAll(
+  ArtifactRepositoryLayer.pipe(Layer.provide(SQL.D1Layer(database))),
+  R2BlobStore.layer(files),
+  CloudflareMailer.layerConfig(email),
+  // …
 );
 ```
 
-Why: `.layer` never reads the environment, so an integration test can use it with a Testcontainers database. Layers are memoized by reference, so one `DatabaseLayer` gives every repository the same client.
+Why: `.layer` never reads the environment, so a test can give it Miniflare's D1 or a mock. Layers are memoized by reference, so one D1 layer gives every repository the same client.
 
 ### services.platform: the machine is infrastructure too
 
-Code outside `tools/oxlint` never imports `node:fs`, `node:path`, `node:child_process` or `node:timers`, not even for types (the Effect diagnostic `nodeBuiltinImport`). A domain module never imports a vendor SDK, `fetch` or an adapter package (`@bober-artifacts/effect/no-domain-adapters`). Code in `apps/api` must also run on workerd while the Cloudflare host exists, so only `server.ts` imports a `node:` module (root ADR 0013). On Node (`apps/cli`), a service captures Effect's `FileSystem`, `Path` or `ChildProcessSpawner` in `make`, and `main.ts` provides `NodeServices.layer` from `@effect/platform-node` once.
+Code outside `tools/oxlint` never imports `node:fs`, `node:path`, `node:child_process` or `node:timers`, not even for types (the Effect diagnostic `nodeBuiltinImport`). A domain module never imports a vendor SDK, `fetch` or an adapter package (`@bober-artifacts/effect/no-domain-adapters`). The api runs on workerd (root ADR 0017), so take Web APIs and the Worker's bindings, and reach them through a port.
 
 ### Resources inside layers
 

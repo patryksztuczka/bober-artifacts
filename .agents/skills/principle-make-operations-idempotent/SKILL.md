@@ -1,6 +1,6 @@
 ---
 name: principle-make-operations-idempotent
-description: Apply when writing anything that mutates state and can be retried, re-run or interrupted, such as a migration, a CLI command, a job, a mail send, a webhook handler or a deploy step. It must reach the same end state no matter how often it runs or where the last run stopped.
+description: Apply when writing anything that mutates state and can be retried, re-run or interrupted, such as a migration, a script, a job, a mail send, a webhook handler or a deploy step. It must reach the same end state no matter how often it runs or where the last run stopped.
 disable-model-invocation: true
 ---
 
@@ -18,7 +18,7 @@ Derive each step from the state that exists, not from what the previous run mean
 - A write the client may retry carries a key the server recognises, or is an upsert on a natural key, so a double submit does not create two rows.
 - Send mail after the state change it reports is committed, keyed so a retry does not send it twice.
 - The migrator records each migration it applied. Write a data migration so it is safe on a database where it already ran partly.
-- A CLI or deploy step checks what exists before it creates anything.
+- A script or deploy step checks what exists before it creates anything.
 
 Anything a run leaves behind, such as a claim, a half-written row or a temporary object, must be recognisable as stale by the next run, wherever the previous run stopped.
 

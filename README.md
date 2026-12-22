@@ -1,72 +1,59 @@
-<p align="center">
-  <img src="apps/web/src/assets/beaver-animated.svg?v=9451bd7e" width="220" alt="The bober-artifacts beaver: a beaver in an orange hard hat carrying a stack of logs on its shoulder">
-</p>
+# bober-artifacts
 
-<h1 align="center">bober-artifacts</h1>
+A self-hosted place to publish HTML artifacts. You or your AI assistant publish a page, it gets one address, and you decide who can open it. It runs on your own Cloudflare account and on nothing else.
 
-<p align="center">
-  <strong>Mistakes stop at the dam. </strong><br>
-  A starter that helps coding agents write good code and keep your project in shape.
-</p>
+- **One address, every version.** Publishing again adds a version at the same link. You can look at an old one, restore it, or pin the one viewers see while you keep working.
+- **Private until you share it.** With a person, with everyone at an email domain, or with anyone who has the link, to view or to edit. You can set a date when it closes.
+- **Made for assistants.** Claude and other MCP clients sign in with OAuth and publish, read, update and share artifacts for you.
+- **Sign-in is a code sent by email.** No passwords, and no OAuth apps to register.
 
-<p align="center">
-  <a href="#quickstart">Quickstart</a> ·
-  <a href=".agents/skills/keep-or-cut/SKILL.md">Keep or cut</a> ·
-  <a href="AGENTS.md">AGENTS.md</a> ·
-  <a href="docs/README.md">Docs</a>
-</p>
+## How it works
 
-## Why a beaver
+One Worker answers on two hostnames. The app's hostname serves the web app, the HTTP api and the MCP endpoint. The other serves artifact files and nothing else, inside a browser sandbox with no cookies, no storage and no network access beyond the hosts the owner allowed. A script in an artifact cannot reach the app or act as the person looking at it.
 
-A beaver does not ask the river to behave; it builds a dam that holds. This starter works the same way. Every rule that a tool can check is a lint rule, a type, an Effect diagnostic, a hook or a CI step, so a mistake fails `pnpm verify` on your machine instead of waiting for a reviewer. Whatever no tool can check is written down once, short, in [AGENTS.md](AGENTS.md).
+D1 holds artifacts, versions, sharing and users. R2 holds the files. Email Sending delivers sign-in codes and sharing mails. Who may open what is checked on every request, so taking access away works at once.
 
-It ships a working product, not a hello world: a todo list behind sign-in, where each operation is one contract served over HttpApi, Effect RPC and MCP, stored in Postgres, tested against a real database, and a welcome page with the beaver. Each piece shows how that layer is meant to be written, and each one can be cut (see [Keep or cut](.agents/skills/keep-or-cut/SKILL.md#6-keep-or-cut)).
-
-## Stack
-
-- **Effect 4.0.7** on every server surface: `HttpApi`, RPC, CLI, SQL, Schema, Config. Pinned below 4.1.0 because Alchemy 2.0.0-beta.84 needs `effect/Crypto`.
-- **A Node server in a container** for the api and the static SPA, one process on one origin. Cloudflare Workers is the alternative host.
-- **Any Postgres**: yours in production, Docker locally, Testcontainers in tests.
-- **Alchemy 2** (beta): the infrastructure is an Effect program in `apps/infra/alchemy.run.ts`.
-- **better-auth** for sign-in, wired through `@alchemy.run/better-auth`.
-- **React 19** with React Router, Effect atoms for data (shared with the mobile app), React Hook Form (validated by the same Effect Schemas the api decodes), Tailwind 4, shadcn components and Paraglide for UI strings (English; add a locale in `apps/web/project.inlang`).
-- **Vite+ 1.4.0** (`vp`): dev server, build, Vitest, oxlint, oxfmt, task runner and Git hooks.
-- **TypeScript 7** with Effect diagnostics, **pnpm 11**, **Node 26**.
+The code is TypeScript on Effect v4, with React for the web app and Alchemy for the infrastructure. The reasons behind it are in the [ADRs](docs/README.md#i-work-on-this-repository).
 
 ## Quickstart
 
+You need Node 26.13.0 and pnpm 11.28.9. No Cloudflare account and no Docker.
+
 ```sh
 pnpm install
-pnpm dev
+pnpm dev                    # prints the web URL
+node scripts/dev.mjs mail   # prints your sign-in code after you ask for one
 ```
 
-[Local development](docs/operations/development.md) covers what to install first, the demo user, ports, mail, environment variables and social sign-in.
+Sign in with any address at `example.com`. [Local development](docs/operations/development.md) has the rest.
 
-## Deploy
+## Host it yourself
 
-```sh
-pnpm build
-pnpm run deploy      # alchemy deploy; plain `pnpm deploy` is a pnpm built-in
-```
+You need a Cloudflare account on the Workers Paid plan ($5 a month) and a domain in it. [Deploy](docs/operations/deploy.md) goes from an empty account to a published artifact, and says what it costs, what the limits are and what the owner of the Cloudflare account can read.
 
-One Alchemy stack builds the api image and runs it on a Docker host, this machine or a server over SSH, against a Postgres you bring. Point `DATABASE_URL` at the database and add a mail transport first. [Deploy](docs/operations/deploy.md) covers that and the Cloudflare host.
+## Use it
 
-## Make it yours
+- [Signing in](docs/user/sign-in.md)
+- [Artifacts](docs/user/artifacts.md)
+- [Sharing](docs/user/sharing.md)
+- [AI assistants](docs/user/ai-assistants.md)
 
-Create a repository from the template and ask your agent for the first thing you want built. `AGENTS.md` sends it to the [`keep-or-cut` skill](.agents/skills/keep-or-cut/SKILL.md) first. The agent asks what you are building, explains each part, whether the api should speak HttpApi, RPC or both, and where it will run. It renames the project, cuts the parts you will not use (the web, desktop or mobile app, todos, auth, RPC, MCP, the CLI, i18n), and applies the GitHub settings. Not sure yet what you need? Then it only renames the project and cuts nothing. Then it adds an "Origin" section to the README naming the template commit you started from, deletes the skill, and goes on with your request.
+## Work on it
 
-A part you cut can come back later: the skill at that template commit lists every file and line the part touches. Without an agent, follow the skill by hand.
+[AGENTS.md](AGENTS.md) has the commands, where code goes and the rules. [docs/README.md](docs/README.md) indexes everything else.
 
 ## Thanks
 
-bober-artifacts is my own starter, grown one need at a time, and it borrows from people who got there first:
-
-- [rat-stack](https://github.com/joelhooks/rat-stack) by Joel Hooks: the biggest inspiration for bober-artifacts. See [`UPSTREAM.md`](UPSTREAM.md).
-- [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan: the principle, playbook and review skills in `.agents/skills/` started there. See [`.agents/skills/UPSTREAM.md`](.agents/skills/UPSTREAM.md).
-- [anti-slop](https://github.com/dmmulroy/anti-slop) by Dillon Mulroy: the `anti-slop` lint rules. See [`tools/oxlint/anti-slop/UPSTREAM.md`](tools/oxlint/anti-slop/UPSTREAM.md).
-
-Thank you for publishing them.
+- [rat-stack](https://github.com/joelhooks/rat-stack) by Joel Hooks shaped the architecture. See [`UPSTREAM.md`](UPSTREAM.md).
+- [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan is where the principle, playbook and review skills started. See [`.agents/skills/UPSTREAM.md`](.agents/skills/UPSTREAM.md).
+- [anti-slop](https://github.com/dmmulroy/anti-slop) by Dillon Mulroy provides the `anti-slop` lint rules. See [`tools/oxlint/anti-slop/UPSTREAM.md`](tools/oxlint/anti-slop/UPSTREAM.md).
 
 ## License
 
-Add your own before you publish.
+None yet. Add one before you publish the repository.
+
+## Origin
+
+This project started from the template at https://github.com/patryksztuczka/boberstack, commit [`c264a062f455003d3eff50636d3d9bd8eee772df`](https://github.com/patryksztuczka/boberstack/tree/c264a062f455003d3eff50636d3d9bd8eee772df), on 2026-12-22.
+
+Setup cut the mobile app, the desktop app, the CLI, the welcome page, the todos example, RPC, MCP code mode, password and social sign-in, the container host with Docker, Postgres and Mailpit, the GitHub settings and the public bucket for pull request evidence. To cut a part later or bring one back, read its section in the template's [keep-or-cut skill](https://github.com/patryksztuczka/boberstack/blob/c264a062f455003d3eff50636d3d9bd8eee772df/.agents/skills/keep-or-cut/SKILL.md): it lists every file and line the part touches. To bring a part back, copy those from the template, then compare with the template's latest `master` for newer versions.

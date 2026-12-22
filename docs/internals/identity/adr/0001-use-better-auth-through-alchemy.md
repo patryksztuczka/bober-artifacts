@@ -1,6 +1,6 @@
 # Use better-auth through Alchemy
 
-**Status:** accepted, 2026-10-30.
+**Status:** accepted, 2026-10-30. Sign-in methods superseded by Identity ADR 0003, 2026-12-22.
 
 Sign-in, sign-up and Sessions run on better-auth inside the api, wired through `@alchemy.run/better-auth` so the api gets the auth instance, its secret and its database connection from the same Alchemy stack as everything else. Writing our own password hashing, session rotation and cookie handling is a security liability with no product value, and a hosted identity provider would add a second vendor, a second dashboard and a network hop on every request.
 
@@ -10,7 +10,7 @@ Identity's contract in `packages/domain` exposes only what other contexts need: 
 
 - better-auth's tables are defined by SQL in `packages/database/migrations/`, like ours, and `@alchemy.run/better-auth`'s own deploy-time migration is turned off (root ADR 0011). Upgrading better-auth means diffing its schema and writing a migration.
 - Adding a sign-in method (OAuth, passkeys) is a better-auth plugin plus its migration, and a question to the owner first, because it widens who can sign in.
-- Removing auth from the starter removes `packages/auth`, the middleware from every contract, and the better-auth migrations ([Keep or cut](../../../../.agents/skills/keep-or-cut/SKILL.md#authentication)).
+- Removing auth from the starter removes `packages/auth`, the middleware from every contract, and the better-auth migrations ([Keep or cut](https://github.com/patryksztuczka/boberstack/blob/c264a062f455003d3eff50636d3d9bd8eee772df/.agents/skills/keep-or-cut/SKILL.md#authentication)).
 
 ## Considered options
 

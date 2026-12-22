@@ -1,6 +1,6 @@
 # 06 · Schema
 
-Schema turns untrusted input into trusted data, and it lets the api, the web app and the CLI agree on a type without copying it. Import it from `effect`: `import { Schema } from "effect"`. `@effect/schema` is gone.
+Schema turns untrusted input into trusted data, and it lets the api, the web app and an MCP client agree on a type without copying it. Import it from `effect`: `import { Schema } from "effect"`. `@effect/schema` is gone.
 
 ## Rules
 
@@ -9,15 +9,17 @@ Schema turns untrusted input into trusted data, and it lets the api, the web app
 An instance cannot exist unvalidated: `new` validates and throws on bad input. Updates go through `new`, so they are validated again. Brand the class like an error ([02](02-typed-errors.md)), so two records with the same fields stay distinct types.
 
 ```ts
-// packages/domain/src/todos/todo.ts
-export class Todo extends Schema.Class<Todo, { readonly brand: unique symbol }>("Todo")({
-  id: TodoId,
-  title: TodoTitle,
-  completed: Schema.Boolean,
+// packages/domain/src/artifacts/artifact.ts
+export class ArtifactVersion extends Schema.Class<
+  ArtifactVersion,
+  { readonly brand: unique symbol }
+>("ArtifactVersion")({
+  number: VersionNumber,
+  createdByEmail: EmailAddress,
   createdAt: Schema.DateTimeUtcFromString,
 }) {}
 
-const done = new Todo({ ...todo, completed: true });
+const later = new ArtifactVersion({ ...version, createdAt });
 ```
 
 A `Schema.Class` is for a record the domain names (a `GLOSSARY.md` term) or one that carries an invariant its fields alone do not. A `Schema.Struct` is for a type defined by its use: a request, a patch, a DB row, a config group. A class is not nominal without the brand: a plain object with the same fields type-checks as an instance.
@@ -33,14 +35,16 @@ At a boundary, decode with `Schema.decodeUnknownEffect(X)(input)` and map the `S
 Build a case with `X.cases.<Tag>.make(fields)` and branch with the union's own `X.match(value, { … })`, which fails to compile when a case is missing. Writing `_tag` by hand is refused by `anti-slop-effect/no-manual-tagged-construction`, comparing it by `anti-slop-effect/no-manual-tag-comparison`.
 
 ```ts
-export const SignInOutcome = Schema.TaggedUnion({
-  SignedIn: { user: User },
-  NeedsVerification: { email: Schema.String },
+export const Audience = Schema.TaggedUnion({
+  Email: { email: EmailAddress },
+  Domain: { domain: EmailDomain },
+  Public: {},
 });
 
-SignInOutcome.match(outcome, {
-  SignedIn: ({ user }) => navigateHome(user),
-  NeedsVerification: ({ email }) => showVerifyNotice(email),
+Audience.match(audience, {
+  Email: ({ email }) => email,
+  Domain: ({ domain }) => `everyone at ${domain}`,
+  Public: () => "anyone with the link",
 });
 ```
 
@@ -49,40 +53,40 @@ SignInOutcome.match(outcome, {
 A field named `*Id` is a branded schema, never a plain `Schema.String` or `Schema.Number` (`@bober-artifacts/effect/branded-ids`).
 
 ```ts
-export const TodoId = Schema.String.pipe(Schema.brand("TodoId"));
-export type TodoId = typeof TodoId.Type;
+export const UserId = Schema.String.pipe(Schema.brand("UserId"));
+export type UserId = typeof UserId.Type;
 
-todos.update(owner, user.id, patch); // compile error: UserId is not a TodoId
+store.find(user.id); // compile error: UserId is not an ArtifactId
 ```
 
 ### schema.decode: decode at the boundary, trust types inside
 
-Input from outside the process (HTTP bodies, RPC payloads, DB rows, `localStorage`, env) is decoded once, at the boundary, with `Schema.decodeUnknownEffect`. HttpApi and RPC decode payloads and encode answers for you from the contract. Internal code trusts types and never validates again.
+Input from outside the process (HTTP bodies, MCP arguments, DB rows, `localStorage`, env) is decoded once, at the boundary, with `Schema.decodeUnknownEffect`. HttpApi and MCP decode payloads and encode answers for you from the contract. Internal code trusts types and never validates again.
 
 ```ts
 // good
-const row = yield * Schema.decodeUnknownEffect(TodoRow)(raw);
-const parsed = yield * Schema.decodeUnknownEffect(Schema.fromJsonString(TodoRow))(text);
+const row = yield * Schema.decodeUnknownEffect(ArtifactRow)(raw);
+const parsed = yield * Schema.decodeUnknownEffect(Schema.fromJsonString(ArtifactRow))(text);
 
 // bad: lies to the compiler, and a bad value fails far from the cause
-const row = JSON.parse(text) as TodoRow;
+const row = JSON.parse(text) as ArtifactRow;
 
 // bad: throws, so the failure becomes a defect
-const row = Schema.decodeUnknownSync(TodoRow)(raw);
+const row = Schema.decodeUnknownSync(ArtifactRow)(raw);
 ```
 
 `decodeUnknownSync`, `decodeSync` and `decodeUnknownPromise` are allowed only in scripts and tests (`@bober-artifacts/effect/no-decode-sync`). A type assertion needs a `// SAFETY:` comment naming the invariant (`anti-slop/require-safety-comment-for-type-assertion`); getting around a type is never one.
 
 ### schema.sharing: a contract that crosses an app boundary lives in `packages/domain`
 
-Records, ids, wire errors, every contract and its projections (`x.contracts.ts`), the `HttpApi`, and the auth middleware tags live in `packages/domain`. The api implements them, the web app and the CLI call them, and all three validate with the same definition. `packages/domain` imports only `effect` and `@bober-artifacts/capability`, so the browser can bundle it. Why: root ADR 0014.
+Records, ids, wire errors, every contract and its projections (`x.contracts.ts`), the `HttpApi`, and the auth middleware tags live in `packages/domain`. The api implements them, the web app calls them, and both validate with the same definition. `packages/domain` imports only `effect` and `@bober-artifacts/capability`, so the browser can bundle it. Why: root ADR 0014.
 
 ### schema.forms: a form validates with the contract's schema
 
-A React Hook Form form uses the same schema the endpoint decodes, through `effectTsResolver` from `@hookform/resolvers/effect-ts`. The client and the server cannot disagree about what a valid todo title is.
+A React Hook Form form uses the same schema the endpoint decodes, through `effectTsResolver` from `@hookform/resolvers/effect-ts`. The client and the server cannot disagree about what a valid title is.
 
 ```tsx
-const form = useForm({ resolver: effectTsResolver(NewTodo) });
+const form = useForm({ resolver: effectTsResolver(TitleForm) });
 ```
 
 ## v4 names

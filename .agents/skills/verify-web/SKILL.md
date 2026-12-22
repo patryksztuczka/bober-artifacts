@@ -5,7 +5,7 @@ description: Prove a change works in the running app, not only in tests. Use aft
 
 # Verify web
 
-Green tests are not proof. In this repo the todo form passed typecheck, lint and every unit test while the second add after a reset did nothing under the React Compiler. A person clicking twice found it in ten seconds. This skill is that person.
+Green tests are not proof. A form in this codebase once passed typecheck, lint and every unit test while its second submit after a reset did nothing under the React Compiler. A person clicking twice found it in ten seconds. This skill is that person.
 
 Run the five steps in order. A step that fails is the result; do not skip to the next one and report success.
 
@@ -24,10 +24,17 @@ pnpm dev    # runs until stopped, so start it as a background task
 `pnpm dev` derives its ports from this worktree's path, so two worktrees never share a port or a database. Never assume 5173 or 1337. Read the URLs from `.dev/state.json`:
 
 ```json
-{ "status": "ready", "urls": { "web": "http://localhost:20040", "api": "http://localhost:20041" } }
+{
+  "status": "ready",
+  "urls": {
+    "web": "http://localhost:20040",
+    "api": "http://localhost:20041",
+    "content": "http://127.0.0.1:20041"
+  }
+}
 ```
 
-`node scripts/dev.mjs ports` prints them without starting anything. `DEV_WEB_PORT`, `DEV_API_PORT` and `DEV_POSTGRES_PORT` override them.
+`node scripts/dev.mjs ports` prints them without starting anything. `DEV_WEB_PORT` and `DEV_API_PORT` override them.
 
 ## 2. Doctor
 
@@ -35,11 +42,9 @@ pnpm dev    # runs until stopped, so start it as a background task
 pnpm dev:doctor
 ```
 
-It checks the launcher and its children, Postgres, that every file in `packages/database/migrations` is applied, `/api/health` on the api and through the web proxy, the HTML shell, the demo user, and an authenticated `GET /api/todos`. It creates the demo user when it is missing:
+It checks the launcher and its children, `/api/health` on the api and through the web proxy, the HTML shell, that the content host does not answer the api, a sign-in as `demo@example.com` with the code from the local mail, and an authenticated `GET /api/artifacts`.
 
-```
-demo@example.com / demo12345
-```
+There is no password. `pnpm dev` makes everybody at `example.com` a Member, so any such address can sign in and publish. An address can ask for 5 codes an hour, and each doctor run uses one of `demo@example.com`'s.
 
 Every line must say `OK`. A `FAIL` names the log to read. Fix the environment before you touch the browser, or you will debug the wrong thing.
 
@@ -47,9 +52,9 @@ Every line must say `OK`. A `FAIL` names the log to read. Fix the environment be
 
 Open the feature file for what you changed and follow its "Drive" steps:
 
-- [features/auth.md](features/auth.md): sign up, sign in, sign out, redirects
+- [features/auth.md](features/auth.md): sign in with a code, sign out, redirects, connecting an assistant
+- [features/artifacts.md](features/artifacts.md): publish, open, versions, sharing, settings, the sandbox
 - [features/errors.md](features/errors.md): missing URLs, render crashes and recovery
-- [features/todos.md](features/todos.md): list, add, toggle, remove, HTTP and RPC transports
 
 Use the browser you have, in this order:
 
@@ -64,11 +69,13 @@ EVIDENCE="$PWD/.scratch/evidence"
 pnpm -s browser open "$WEB/sign-in"
 pnpm -s browser record start "$EVIDENCE/sign-in.mp4" --cursor
 pnpm -s browser snapshot -i
-pnpm -s browser fill @e1 "demo@example.com"
-pnpm -s browser fill @e2 "demo12345"
-pnpm -s browser click @e3
-pnpm -s browser wait --url "**/todos"
-pnpm -s browser screenshot "$EVIDENCE/todos.png"
+pnpm -s browser fill @e1 "verify@example.com"
+pnpm -s browser click @e2
+node scripts/dev.mjs mail                       # prints the code
+pnpm -s browser snapshot -i
+pnpm -s browser fill @e1 "123456"               # the sixth digit submits the form
+pnpm -s browser wait --url "$WEB/"
+pnpm -s browser screenshot "$EVIDENCE/artifacts.png"
 pnpm -s browser record stop
 pnpm -s browser errors
 pnpm -s browser console
@@ -80,23 +87,22 @@ Drive it like a user, not like a test. Type into the field, click the button, wa
 
 ## 4. Evidence
 
-Save screenshots and recordings to `.scratch/evidence/` (gitignored). Name each screenshot of a screen your change alters `<screen>.after.png`, and take a `<screen>.before.png` of the same screen in the same state without your change: before you edit, or from the base commit in its own worktree, where `pnpm dev` gets its own ports. The pull request shows them side by side (the `file-pr` skill). In your final message, quote:
+Save screenshots and recordings to `.scratch/evidence/` (gitignored). Name each screenshot of a screen your change alters `<screen>.after.png`, and take a `<screen>.before.png` of the same screen in the same state without your change: before you edit, or from the base commit in its own worktree, where `pnpm dev` gets its own ports. In your final message, quote:
 
 - the doctor output,
 - each step you drove and what you saw, in one line each,
 - the screenshot and recording paths, embedded when the host renders them,
 - the lines from `.dev/logs/api.log` or `.dev/logs/web.log` that cover your requests, and any error or warning there or in `agent-browser errors` and `console`.
 
-For a pull request, upload the same files with `pnpm -s pr-evidence` (the `file-pr` skill). When that upload is not set up, the chat is the only place the user sees them, so embed them there.
+The chat is the only place the user sees them, so embed them there.
 
 If you could not drive a step, say which and why. "Verified" without this evidence is a claim, not a result.
 
 ## 5. Cleanup
 
 - Stop a `pnpm dev` you started: `pnpm dev:stop`. Leave one you reused running.
-- The Postgres container stays up between runs. Stop it with `node scripts/dev.mjs db:down`; its volume and the demo user survive.
+- The local database and files stay in `apps/infra/.alchemy/local` between runs, and so do the artifacts you published. Delete them in the app when you are done.
 - Close browser tabs you opened, and the `agent-browser` session with `pnpm -s browser close`.
-- Remove your test todos only when the feature file asks for a clean list.
 
 ## When the app lies
 
@@ -106,6 +112,6 @@ These hold for any feature. Each feature file ends with "What usually lies" for 
 - **Data that only lives in the cache.** A mutation that forgets its reactivity key still looks right until you reload. Reload after every write you check.
 - **The same data on two pages.** A list page with counts and a detail page that changes them: after a write on one, open the other and check it moved too.
 - **A 401 that looks like an empty list.** If a list is empty after sign-in, check `.dev/logs/api.log` and the network for `401` before you believe it.
-- **Owner isolation.** Another user must not see or change the demo user's rows. Sign up a second user in a fresh browser profile when you touch a store or the auth middleware.
+- **Another person's artifacts.** Someone without access must get the same answer as for an address that never existed. Sign in a second user in a fresh browser profile when you touch a store, access or the auth middleware.
 
 When you find a new one, add it in one line with how to see it: here when it holds for any feature, in the feature file when it does not.

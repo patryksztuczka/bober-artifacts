@@ -13,18 +13,18 @@ Fibers are structured. A child cannot outlive its parent unless you say so, and 
 const INVITE_CONCURRENCY = 4;
 yield * Effect.forEach(emails, invite, { concurrency: INVITE_CONCURRENCY });
 
-// bad: unbounded load on the database
+// bad: unbounded load on the other system
 yield * Effect.forEach(emails, invite, { concurrency: "unbounded" });
 
 // bad: no interruption, no limit, loses services
 await Promise.all(emails.map((email) => Effect.runPromise(invite(email))));
 ```
 
-One request must not take the whole Postgres pool, and on the Cloudflare host a Worker request holds few connections through Hyperdrive. Keep database fan-out inside one request at a single-digit concurrency. This rule is reviewed, not linted.
+A Worker request may hold six connections open at once, and D1 answers one query at a time. Keep fan-out inside one request at a single-digit concurrency, and send D1 statements that belong together as one batch. This rule is reviewed, not linted.
 
 ### conc.background: background fibers belong to a scope
 
-Use `Effect.forkChild` for work the parent waits on, and `Effect.forkScoped`, `FiberSet`, `FiberMap` or `FiberHandle` for work that lives as long as a layer. Everything is interrupted on shutdown. `Effect.forkDetach` escapes the scope, so shutdown never interrupts it: avoid it. If a fiber really has to outlive its scope, say why in the pull request, and in an ADR when it is a design decision. No lint rule checks this.
+Use `Effect.forkChild` for work the parent waits on, and `Effect.forkScoped`, `FiberSet`, `FiberMap` or `FiberHandle` for work that lives as long as a layer. Everything is interrupted on shutdown. `Effect.forkDetach` escapes the scope, so shutdown never interrupts it: avoid it. If a fiber really has to outlive its scope, say why in the commit message, and in an ADR when it is a design decision. No lint rule checks this.
 
 ```ts
 static readonly layer = Layer.effect(
@@ -39,7 +39,7 @@ static readonly layer = Layer.effect(
 );
 ```
 
-On the Node server, a fiber in a layer's `FiberSet` keeps running after the response and stops at shutdown. On the Cloudflare host, a fiber still running when the response is sent dies with the request. Work that must finish after the response needs the Worker's `waitUntil`, wired once in `apps/infra/src/worker.ts`.
+A fiber still running when the response is sent dies with the request. Work that must finish after the response needs the Worker's `waitUntil`, wired once in `apps/infra/src/worker.ts`.
 
 v4 renames: `Effect.fork` is `Effect.forkChild`, `Effect.forkDaemon` is `Effect.forkDetach`.
 
@@ -48,14 +48,11 @@ v4 renames: `Effect.fork` is `Effect.forkChild`, `Effect.forkDaemon` is `Effect.
 A resource with a close method is acquired with `Effect.acquireRelease` inside the layer's `make`. The release runs on shutdown, at the end of a test and on failure.
 
 ```ts
-const pool =
+const miniflare =
   yield *
   Effect.acquireRelease(
-    Effect.tryPromise({
-      try: () => connect(url),
-      catch: (cause) => new DatabaseUnavailableError({ cause }),
-    }),
-    (pool) => Effect.promise(() => pool.end()),
+    Effect.sync(() => new Miniflare(options)),
+    (started) => Effect.promise(() => started.dispose()),
   );
 ```
 

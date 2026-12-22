@@ -1,6 +1,6 @@
 # 05 · Project structure
 
-A bounded context is a folder. A file's name says what role it plays: a record, an error, a port, the logic or the SQL. SQL lives in one place, `packages/database/`, and a domain module in `packages/core` reaches it only through a store port. Why: root ADRs 0003 and 0007. The contexts themselves are in [`CONTEXT-MAP.md`](../../../../CONTEXT-MAP.md).
+A bounded context is a folder. A file's name says what role it plays: a record, an error, a port, the logic or the SQL. SQL lives in one place, `packages/database/`, and a domain module in `packages/core` reaches it only through a store port. Why: root ADRs 0003, 0007 and 0016. The contexts themselves are in [`CONTEXT-MAP.md`](../../../../CONTEXT-MAP.md).
 
 ## Rules
 
@@ -10,22 +10,27 @@ A bounded context is a folder. A file's name says what role it plays: a record, 
 packages/domain/src/                 # the contract every side imports (06, schema.sharing)
   api.ts                             # HttpApi: every group
   system/health.http-api.ts
-  todos/
-    todo.ts                          # Todo, TodoId, TodoTitle, NewTodo, TodoPatch
-    todo.errors.ts                   # errors that cross the wire, with httpApiStatus
-    todos.contracts.ts               # a defineContract per operation; TodosHttpApi, TodosRpcs, TodosToolkit
+  artifacts/
+    artifact.ts                      # Artifact, ArtifactId, Grant, Audience, ArtifactSettings, limits
+    artifact.errors.ts               # errors that cross the wire, with httpApiStatus
+    artifacts.contracts.ts           # a defineContract per operation; ArtifactsHttpApi, ViewingHttpApi, ArtifactsToolkit
   identity/
-    user.ts, current-user.ts         # User, UserId, the CurrentUser service tag
-    authentication.ts                # HttpApi and RPC middleware tags
+    user.ts, email.ts                # User, UserId, EmailAddress, EmailDomain
+    current-user.ts, current-viewer.ts   # who is asking: signed in, or possibly nobody
+    authentication.ts                # HttpApi middleware tags
     authentication.errors.ts
 
 packages/core/src/                   # bounded contexts: services, ports, pure functions (root ADR 0007)
-  todos/
-    index.ts                         # the context's public surface, imported as @bober-artifacts/core/todos
-    todo.store.ts                    # port TodoStore
-    todo.service.ts                  # TodosService
-    todo.service.test.ts             # unit tests, Layer.mock for single failures
-    todo-title.ts                    # pure functions
+  artifacts/
+    index.ts                         # the context's public surface, imported as @bober-artifacts/core/artifacts
+    artifact.store.ts                # port ArtifactStore
+    blob.store.ts, link-signer.ts    # ports BlobStore and LinkSigner
+    artifacts.service.ts             # ArtifactsService
+    content.service.ts               # ContentService: what the Content host serves and takes
+    artifacts.service.test.ts        # unit tests over mocked ports
+    access.ts                        # pure functions: who may do what (Artifacts ADR 0002)
+    testing/index.ts                 # samples and test layers other packages' tests use
+  installation/                      # Installation: the two origins and who is a Member
   mail/
     index.ts                         # @bober-artifacts/core/mail
     mailer.ts                        # port Mailer
@@ -33,31 +38,31 @@ packages/core/src/                   # bounded contexts: services, ports, pure f
 
 packages/database/                   # adapter: the only SQL (root ADR 0003)
   src/
-    index.ts                         # TodoRepositoryLayer, sqlFileMigrations
-    todo.repository.ts               # provides TodoStore
-    todo.repository.integration.test.ts
-    testing/pg-test.ts               # Testcontainers Postgres layer (12)
+    index.ts                         # ArtifactRepositoryLayer
+    artifact.repository.ts           # provides ArtifactStore
+    artifact.repository.integration.test.ts
+    testing/d1-test.ts               # Miniflare's D1, migrated (12)
   migrations/                        # NNNN_name.sql, app and better-auth tables (root ADR 0011)
-packages/mail/src/                   # adapter: Mailpit provides Mailer
+packages/storage/src/                # adapter: R2 provides BlobStore
+packages/signing/src/                # adapter: AES-GCM over Web Crypto provides LinkSigner
+packages/mail/src/                   # adapter: Cloudflare Email Sending provides Mailer
 packages/auth/src/                   # adapter: better-auth, the authentication middleware layers
 packages/capability/src/             # defineContract, implement, the projections onto each transport (root ADR 0014)
-packages/client-runtime/src/         # what the apps share: api clients per context, their atoms (x.atoms.ts), clientRuntime, ApiOrigin, SessionExpiry
+packages/client-runtime/src/         # for the web app: typed api clients per context, their atoms (x.atoms.ts), clientRuntime, ApiOrigin, SessionExpiry
 
-apps/api/src/                        # a composition root
-  server.ts                          # entry point on Node (10)
-  app.layer.ts                       # routes + core + adapters, no host
+apps/api/src/
+  app.layer.ts                       # routes + services, no host; ApiHandler splits the two hostnames
   capabilities/                      # one implement(...) per contract, served on every transport
-    todos.capabilities.ts
+    artifacts.capabilities.ts
+  content/                           # the Content host: files out, uploads in, the sandbox policy
   http/                              # http.layer.ts, handlers of HttpApi-only groups (health.http.ts)
-  rpc/                               # rpc.layer.ts
   mcp/                               # mcp.layer.ts
-apps/cli/src/                        # another composition root
-apps/infra/                          # the Alchemy stacks (root ADR 0013)
-  alchemy.run.ts, api.Dockerfile     # default host: the api in a container
-  cloudflare.run.ts, src/worker.ts   # alternative host: the api as a Worker, Postgres through Hyperdrive
+apps/infra/                          # the Alchemy stack (root ADR 0017)
+  alchemy.run.ts
+  src/worker.ts                      # the composition root: the Worker, its D1, R2 and Email bindings
 ```
 
-A small context is one module, with its files directly in the context folder. When it grows, split it into module folders (`packages/core/src/todos/sharing/`), each with its own `index.ts`. What the whole context shares sits directly in the context folder, named by what it is.
+A small context is one module, with its files directly in the context folder. When it grows, split it into module folders (`packages/core/src/artifacts/sharing/`), each with its own `index.ts`. What the whole context shares sits directly in the context folder, named by what it is.
 
 Organise by domain, not by kind. No `services/`, `helpers/`, `layers/` or `errors/` folders: the context boundaries disappear.
 
@@ -72,46 +77,46 @@ File names are kebab-case. A plainly named file holds data or pure functions; ev
 | `x.store.ts`                                      | a storage port `XStore` (`structure.stores`)                                                          |
 | `x.service.ts`                                    | business logic, `XService`                                                                            |
 | `x.repository.ts`                                 | the SQL behind one store. Only in `packages/database/src/`                                            |
-| `<system>-x.ts`                                   | another adapter in `packages/<system>/src/`, named after the system it talks to                       |
+| `<system>-x.ts`, such as `r2-blob-store.ts`       | another adapter in `packages/<system>/src/`, named after the system it talks to                       |
 | `x.layer.ts`                                      | a layer that composes others (`app.layer.ts`, `http.layer.ts`)                                        |
-| `x.contracts.ts` in `packages/domain`             | a `defineContract` per operation and their projections: `HttpApiGroup`, `RpcGroup`, `Toolkit`         |
+| `x.contracts.ts` in `packages/domain`             | a `defineContract` per operation and their projections: `HttpApiGroup`, `Toolkit`                     |
 | `x.capabilities.ts` in `apps/api`                 | one `implement(contract, handler)` per contract                                                       |
-| `x.http-api.ts` in `packages/domain`, `x.http.ts` | an `HttpApiGroup` with no contracts behind it (health, sign-in methods) and its handlers              |
+| `x.http-api.ts` in `packages/domain`, `x.http.ts` | an `HttpApiGroup` with no contracts behind it (health) and its handlers                               |
 | `index.ts`                                        | a module's or context's public surface                                                                |
 | `testing/index.ts`                                | what other modules' tests may use; production code never imports it                                   |
 
-Tests sit next to what they test. `*.test.ts` is a unit test; `*.integration.test.ts` needs Docker and runs under `pnpm test:integration`. The suffix alone decides which run picks a file up. Avoid other fixed file names (`errors.ts`, `schema.ts`): editor tabs become unreadable.
+Tests sit next to what they test. `*.test.ts` is a unit test; `*.integration.test.ts` runs on Miniflare's D1 or R2 under `pnpm test:integration`. The suffix alone decides which run picks a file up. Avoid other fixed file names (`errors.ts`, `schema.ts`): editor tabs become unreadable.
 
-A port that is not storage is named after its job: `PasswordHasher`, `MailSender`.
+A port that is not storage is named after its job: `LinkSigner`, `Mailer`.
 
 ### structure.imports: who may import what
 
-| Import                                                                                                                                                             | Allowed | Rule                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| a root file (`server.ts`, `app.layer.ts`, `apps/infra/src/worker.ts`, `apps/cli/src/main.ts`) → anything its `package.json` lists                                  | yes     |                                                                                                                         |
-| `capabilities/`, `http/`, `rpc/`, `mcp/` → `@bober-artifacts/core/<context>`, an adapter package's index, `@bober-artifacts/domain`, `@bober-artifacts/capability` | yes     |                                                                                                                         |
-| an adapter package → `@bober-artifacts/core/<context>`, `@bober-artifacts/domain`, a vendor SDK, `effect/sql`                                                      | yes     |                                                                                                                         |
-| any package → a file past a core context's `index.ts`                                                                                                              | no      | `exports` in `packages/core/package.json`; `@bober-artifacts/effect/module-boundaries` (`indexOnly`) for relative paths |
-| a core module → its own files, another module's or context's `index.ts`, `@bober-artifacts/domain`                                                                 | yes     |                                                                                                                         |
-| a core module → a file inside another module or context                                                                                                            | no      | `@bober-artifacts/effect/module-boundaries`                                                                             |
-| a core module → a root file (`app.layer.ts`, `server.ts`), tests included                                                                                          | no      | `@bober-artifacts/effect/module-boundaries` (`rootFiles`)                                                               |
-| a core module → `@bober-artifacts/auth`, `@bober-artifacts/mail`, `better-auth`, `alchemy`, `pg`, `fetch`, `node:http`                                             | no      | `@bober-artifacts/effect/no-domain-adapters`                                                                            |
-| a core module, tests included → `effect/sql`, `@effect/sql-pg`, `@bober-artifacts/database`, `packages/database/`; a core file named `*.repository.ts`             | no      | `@bober-artifacts/effect/no-domain-sql`                                                                                 |
-| `apps/web` → `@bober-artifacts/core` or an adapter package                                                                                                         | no      | not in `apps/web/package.json`, so pnpm cannot resolve it                                                               |
-| any file outside `tools/oxlint` → `node:fs`, `node:path`, `node:child_process`, `node:timers`                                                                      | no      | Effect diagnostic `nodeBuiltinImport`                                                                                   |
-| `packages/*` → an app                                                                                                                                              | no      | review                                                                                                                  |
-| an app → another app's `src/`; share through a package                                                                                                             | no      | review                                                                                                                  |
-| any file → a module that imports it back                                                                                                                           | no      | `import/no-cycle`                                                                                                       |
+| Import                                                                                                                                                                 | Allowed | Rule                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| a root file (`app.layer.ts`, `apps/infra/src/worker.ts`) → anything its `package.json` lists                                                                           | yes     |                                                                                                                         |
+| `capabilities/`, `content/`, `http/`, `mcp/` → `@bober-artifacts/core/<context>`, an adapter package's index, `@bober-artifacts/domain`, `@bober-artifacts/capability` | yes     |                                                                                                                         |
+| an adapter package → `@bober-artifacts/core/<context>`, `@bober-artifacts/domain`, a vendor SDK, `effect/sql`                                                          | yes     |                                                                                                                         |
+| any package → a file past a core context's `index.ts`                                                                                                                  | no      | `exports` in `packages/core/package.json`; `@bober-artifacts/effect/module-boundaries` (`indexOnly`) for relative paths |
+| a core module → its own files, another module's or context's `index.ts`, `@bober-artifacts/domain`                                                                     | yes     |                                                                                                                         |
+| a core module → a file inside another module or context                                                                                                                | no      | `@bober-artifacts/effect/module-boundaries`                                                                             |
+| a core module → a root file (`app.layer.ts`), tests included                                                                                                           | no      | `@bober-artifacts/effect/module-boundaries` (`rootFiles`)                                                               |
+| a core module → `@bober-artifacts/auth`, `@bober-artifacts/mail`, `better-auth`, `alchemy`, `fetch`, `node:http`                                                       | no      | `@bober-artifacts/effect/no-domain-adapters`                                                                            |
+| a core module, tests included → `effect/sql`, `@effect/sql-d1`, `@bober-artifacts/database`, `packages/database/`; a core file named `*.repository.ts`                 | no      | `@bober-artifacts/effect/no-domain-sql`                                                                                 |
+| `apps/web` → `@bober-artifacts/core` or an adapter package                                                                                                             | no      | not in `apps/web/package.json`, so pnpm cannot resolve it                                                               |
+| any file outside `tools/oxlint` → `node:fs`, `node:path`, `node:child_process`, `node:timers`                                                                          | no      | Effect diagnostic `nodeBuiltinImport`                                                                                   |
+| `packages/*` → an app                                                                                                                                                  | no      | review                                                                                                                  |
+| an app → another app's `src/`; share through a package                                                                                                                 | no      | review                                                                                                                  |
+| any file → a module that imports it back                                                                                                                               | no      | `import/no-cycle`                                                                                                       |
 
-Test code in an adapter package composes its own layers as a root does. A core unit test never touches the database or an adapter; a store's contract runs on Postgres from `packages/database/src/x.repository.integration.test.ts`.
+Test code in an adapter package composes its own layers as a root does. A core unit test never touches the database or an adapter; a store's contract runs on D1 from `packages/database/src/x.repository.integration.test.ts`.
 
 ```ts
-// bad: a deep import across a context boundary
-import { CurrentUser } from "../identity/current-user.ts";
 // another context: only through its index
-import { CurrentUser } from "../identity/index.ts";
-// inside todos/: import sibling files directly
-import { normalizeTitle } from "./todo-title.ts";
+import { Mailer } from "../mail/index.ts";
+// bad: a deep import across a context boundary
+import { Mailer } from "../mail/mailer.ts";
+// inside artifacts/: import sibling files directly
+import { accessOf } from "./access.ts";
 ```
 
 Test helpers never go in a module's `index.ts`. Production code loads that index, so anything it exports ships in every root that imports the context. A module that shares test helpers gives them their own `testing/index.ts`.
@@ -120,70 +125,68 @@ Test helpers never go in a module's `index.ts`. Production code loads that index
 
 A module owns the port: the service tag, its API and its typed errors. Code that talks to an external system implements that port in its own package, `packages/<system>/`, which depends on `@bober-artifacts/core` and never the other way round. An adapter exports a layer for the module's tag and defines no tag of its own. It performs the I/O, decodes the response at the boundary and maps a transport failure into the module's typed error. The rules stay in the module.
 
-A value a module needs from the deployment is a port too, named after what the module does with it (`TrustedOrigins`, not `Env`). Its `layerConfig` lives in the adapter package, and only composition roots use it ([07](07-configuration.md)).
+A value a module needs from the deployment is a port too, named after what the module does with it (`Installation`, not `Env`). Only composition roots use its `layerConfig` ([07](07-configuration.md)).
 
 A new adapter package needs no lint config change: the Effect rules cover every `packages/*`, its service ids take `bober-artifacts/<package>` from the folder name, and core may import no `@bober-artifacts/*` package but `@bober-artifacts/domain`.
 
 ### structure.stores: a store port in the module, its SQL in a repository
 
-A module that keeps state asks for it through `XStore` in `x.store.ts`. The adapter is `XRepository` in `packages/database/src/x.repository.ts`: `{ layer: Layer.effect(XStore, …) }`. It takes `SqlClient`, runs the queries, decodes each row with Schema and maps a `SqlError` or `SchemaError` to the module's storage error.
+A module that keeps state asks for it through `XStore` in `x.store.ts`. The adapter is `XRepositoryLayer` in `packages/database/src/x.repository.ts`, a `Layer.effect(XStore, …)`. It takes `D1Client`, runs the queries, decodes each row with Schema and ends with `Effect.orDie`: a failing database or a row that does not decode is a defect, not an answer ([02](02-typed-errors.md), `errors.context`).
 
-A table is named in the plural (`todos`, `users`), and so are the `modelName`s better-auth gets for its tables. `packages/database/src/migrations.integration.test.ts` fails on a singular table name.
+A table is named in the plural (`artifacts`, `users`), and so are the `modelName`s better-auth gets for its tables. `packages/database/src/migrations.integration.test.ts` fails on a singular table name.
 
 ```ts
-// packages/core/src/todos/todo.store.ts
-export interface TodoStoreApi {
-  readonly listByOwner: (owner: UserId) => Effect.Effect<ReadonlyArray<Todo>, TodoStorageError>;
-  readonly insert: (todo: Todo, owner: UserId) => Effect.Effect<void, TodoStorageError>;
+// packages/core/src/artifacts/artifact.store.ts, shortened
+export interface ArtifactStoreApi {
+  readonly insert: (record: NewArtifactRecord) => Effect.Effect<void>;
+  readonly find: (id: ArtifactId) => Effect.Effect<Option.Option<ArtifactRecord>>;
+  readonly appendVersion: (record: NewVersionRecord) => Effect.Effect<Option.Option<VersionNumber>>;
 }
 
-export class TodoStore extends Context.Service<TodoStore, TodoStoreApi>()(
-  "bober-artifacts/core/todos/TodoStore",
+export class ArtifactStore extends Context.Service<ArtifactStore, ArtifactStoreApi>()(
+  "bober-artifacts/core/artifacts/ArtifactStore",
 ) {}
 
-// packages/database/src/todo.repository.ts
-export const TodoRepository = {
-  layer: Layer.effect(
-    TodoStore,
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const findByOwner = SqlSchema.findAll({
-        Request: UserId,
-        Result: TodoRow,
-        execute: (owner) => sql`SELECT * FROM todos WHERE owner_id = ${owner} ORDER BY created_at`,
-      });
-      return TodoStore.of({
-        listByOwner: (owner) =>
-          findByOwner(owner).pipe(
-            Effect.mapError((cause) => new TodoStorageError({ operation: "listByOwner", cause })),
-          ),
-        // insert …
-      });
-    }),
-  ),
-};
+// packages/database/src/artifact.repository.ts, shortened
+export const ArtifactRepositoryLayer = Layer.effect(
+  ArtifactStore,
+  Effect.gen(function* () {
+    const sql = yield* D1Client.D1Client;
+
+    const findArtifact = SqlSchema.findOneOption({
+      Request: ArtifactId,
+      Result: ArtifactRow,
+      execute: (id) => sql`${selectArtifacts()} where "artifacts"."id" = ${id}`,
+    });
+
+    return ArtifactStore.of({
+      find: Effect.fn("ArtifactRepository.find")((id: ArtifactId) =>
+        findArtifact(id).pipe(Effect.orDie),
+      ),
+      // insert, appendVersion …
+    });
+  }),
+);
 ```
 
-- **A store has one implementation.** No `layerTest` or `inMemory` on a `*Store` (`@bober-artifacts/effect/no-store-fakes`). Its repository runs the store's contract on Postgres. Why: root ADR 0003.
-- **Test each behaviour where it can be observed.** Rows, ordering, constraints and races: the repository's integration suite. A pure decision: a unit test of the pure function. A failure Postgres cannot produce on demand: `Layer.mock(XStore, { oneOp: … })` for that one operation in a service test.
-- **An operation is named after its job** (`listByOwner`, `markDone`), not after tables or queries.
-- **What lands together is one operation.** A service never splits one transaction across two store calls.
-- **A write its constraint decides needs no transaction.** `INSERT … ON CONFLICT DO NOTHING RETURNING`, then a read of the row that won; the contract has the race case.
-- **No span on an adapter.** The service's `Effect.fn` is the traced unit ([08](08-observability.md)).
-- **The root provides stores, once.** A module's `layer` leaves the store open; `app.layer.ts` and the integration tests provide the repository.
+- **A store has one implementation.** No `layerTest` or `inMemory` on a `*Store` (`@bober-artifacts/effect/no-store-fakes`). Its repository runs the store's contract on D1. Why: root ADR 0003.
+- **Test each behaviour where it can be observed.** Rows, ordering, constraints and races: the repository's integration suite. A pure decision: a unit test of the pure function. An answer the service has to react to: `Layer.mock(XStore)({ oneOp: … })` for that one operation in a service test.
+- **An operation is named after its job** (`listFor`, `appendVersion`), not after tables or queries.
+- **What lands together is one operation.** A service never splits one write across two store calls. D1 has no interactive transactions, so the statements go in one `sql.batch([…])` (root ADR 0016).
+- **A condition belongs in the SQL.** Nothing holds a row between a read and a write, so a write that depends on the current state says so in its `where` and answers whether it happened: `appendVersion` returns `Option.none()` when the base version is no longer current. The contract has the race case.
+- **A repository's operations are `Effect.fn`** named `<Repository>.<operation>`, so a slow query shows up under the service call that made it ([08](08-observability.md)).
+- **The root provides stores, once.** A module's `layer` leaves the store open; `apps/infra/src/worker.ts` and the integration tests provide the repository.
 - **The index exports what an adapter needs**: the tag, the request and answer types and the error classes it constructs, nothing test-only.
 
 ### structure.ids: the service id mirrors the path
 
-The id is the package's import path without the `@`, then the path below `src`, then the class: `@bober-artifacts/core/todos` holds `bober-artifacts/core/todos/TodosService` (`@bober-artifacts/effect/service-id-matches-path`, which can autofix it):
+The id is the package's import path without the `@`, then the path below `src`, then the class: `@bober-artifacts/core/artifacts` holds `bober-artifacts/core/artifacts/ArtifactsService` (`@bober-artifacts/effect/service-id-matches-path`, which can autofix it):
 
-| Source root              | Id prefix                    | Example                                       |
-| ------------------------ | ---------------------------- | --------------------------------------------- |
-| `packages/core/src`      | `bober-artifacts/core/`      | `bober-artifacts/core/todos/TodosService`     |
-| `packages/<adapter>/src` | `bober-artifacts/<adapter>/` | `bober-artifacts/auth/Auth`                   |
-| `packages/domain/src`    | `bober-artifacts/domain/`    | `bober-artifacts/domain/identity/CurrentUser` |
-
-`scripts/init.mjs` renames the `bober-artifacts` prefix with the project.
+| Source root              | Id prefix                    | Example                                           |
+| ------------------------ | ---------------------------- | ------------------------------------------------- |
+| `packages/core/src`      | `bober-artifacts/core/`      | `bober-artifacts/core/artifacts/ArtifactsService` |
+| `packages/<adapter>/src` | `bober-artifacts/<adapter>/` | `bober-artifacts/auth/Auth`                       |
+| `packages/domain/src`    | `bober-artifacts/domain/`    | `bober-artifacts/domain/identity/CurrentUser`     |
 
 ### structure.web: the browser app
 

@@ -1,33 +1,29 @@
 # Signing in
 
-You need an account to keep a todo list. Sign in with an email and a password, or with GitHub or Google when the app offers them.
-
-## Create an account
-
-1. Open **Create an account**.
-2. Enter your name, your email and a password of at least 8 characters.
-3. Open the link we send you. It confirms your email and signs you in.
-
-The link works for 24 hours. If it expired, open it anyway: the page lets you ask for a new one. Nothing in your inbox? Check the spam folder, or use **Send the link again**.
+There is no password. You sign in with your email address and a code we send to it.
 
 ## Sign in
 
-Enter the email and password you signed up with. If you have not confirmed your email yet, sign-in stops and we send you a new link.
+1. Open the app, or the link somebody sent you.
+2. Enter your email and choose **Send me a code**.
+3. Enter the 6 digits from the mail.
 
-After you sign in, the app takes you back to the page you tried to open, or to your todos.
+You land on the page you wanted to open. The first sign-in creates your account.
 
-**Continue with GitHub** and **Continue with Google** appear only when the app is set up for them.
+A code works for 10 minutes and allows 5 tries. **Send a new code** replaces it, so use the newest mail.
 
-## Forgot your password
+## No mail came
 
-1. Choose **Forgot password?** on the sign-in page.
-2. Enter your email. If an account exists for it, we send a link.
-3. Open the link and enter a new password twice.
+We send a code only to addresses that can use the app: people who may publish here, and people an artifact was shared with. The page looks the same either way, so that nobody can test which addresses have access.
 
-The link works for one hour and only once. Your old password keeps working until you save the new one.
+- Check the spam folder.
+- Check that you used the exact address the artifact was shared with. An alias or your other address does not count.
+- You can ask for 5 codes an hour. After that, wait.
 
-## Sign out
+If it still does not arrive, ask the person who shared the artifact, or whoever runs the app.
 
-Choose **Sign out** at the top of any page.
+## Stay signed in, sign out
 
-A sign-in does not last forever. When it ends, the app asks you to sign in again and then returns you to the page you were on.
+A sign-in lasts 7 days, then the app asks for a new code. To end it sooner, choose **Sign out**. An [AI assistant](ai-assistants.md) you connected stays connected after you sign out.
+
+An artifact shared with anyone who has the link opens without signing in.

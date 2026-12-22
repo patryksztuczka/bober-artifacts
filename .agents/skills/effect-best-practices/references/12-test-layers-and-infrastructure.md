@@ -1,6 +1,6 @@
 # 12 · Test layers and infrastructure
 
-Test layers inject failures or replace systems Postgres cannot stand in for. Database-backed suites use a real PostgreSQL in a disposable Testcontainers container and cannot reach a development or production database. Why no in-memory store: root ADR 0003.
+Test layers inject failures or replace systems Miniflare cannot stand in for. Database-backed suites use Miniflare's D1, the same SQLite engine and the same `batch` as production, and cannot reach a deployed database. Why no in-memory store: root ADRs 0003 and 0016.
 
 ## Rules
 
@@ -10,57 +10,36 @@ Tests compose `Service.layer` (or `layerNoDeps`) with `Layer.mock` scenarios def
 
 ```ts
 // good: the scenario is visible in the test file
-const StoreDown = Layer.mock(TodoStore, {
-  listByOwner: () => Effect.fail(new TodoStorageError({ operation: "listByOwner", cause: "down" })),
+const EmptyStore = Layer.mock(ArtifactStore)({
+  find: () => Effect.succeedNone,
 });
 
 // bad: bypasses dependency injection and breaks silently on renames
-vi.mock("../todos/todo.store.ts", () => ({/* … */}));
+vi.mock("../artifacts/artifact.store.ts", () => ({/* … */}));
 ```
 
-### tl.postgres: one real Postgres per test run
+### tl.d1: a store's tests run on Miniflare's D1
 
-`packages/database/src/testing/pg-test.ts` starts one `postgres` container per `pnpm test:integration` run, never one per test or per file, and applies every file in `packages/database/migrations/` in order. The tables tests see are the tables production has (root ADR 0011). The container is a scoped resource: `Effect.acquireRelease` starts it and stops it.
+`packages/database/src/testing/d1-test.ts` exports `D1TestLayer`. It starts a Miniflare with one D1 database, applies every file in `packages/database/migrations/` in order, and provides `D1Client`. The tables tests see are the tables production has (root ADR 0011). Miniflare is a scoped resource: `Effect.acquireRelease` starts and stops it. `packages/storage` tests its R2 adapter the same way.
 
-```ts
-export class PgTestStartError extends Schema.TaggedError<
-  PgTestStartError,
-  { readonly brand: unique symbol }
->()("PgTestStartError", { cause: Schema.Defect() }) {}
+Integration files end in `.integration.test.ts` and need no Docker and no account. `pnpm test:integration` runs them, and so does CI's last stage.
 
-const container =
-  yield *
-  Effect.acquireRelease(
-    Effect.tryPromise({
-      try: () => new PostgreSqlContainer("postgres:17-alpine").start(),
-      catch: (cause) => new PgTestStartError({ cause }),
-    }),
-    (started) => Effect.promise(() => started.stop()),
-  );
-```
+### tl.isolation: one database per suite
 
-Integration files end in `.integration.test.ts` and need Docker. CI runs them as its last stage on every pull request and push to `master`.
-
-### tl.isolation: one database per test file
-
-Each integration file gets its own database, created from the migrated template and dropped when the file's suite ends, so files run in parallel and the code under test can commit and use its own pool. Postgres copies a template only while no one is connected to it, so clones are created one at a time.
+Each `layer(…)` suite builds its own `D1TestLayer`, so suites run in parallel and never see each other's rows. Tests inside one suite share the database: give each its own artifact id instead of cleaning up.
 
 ```ts
-layer(TodoRepository.layer.pipe(Layer.provide(PgTest.layer)))("TodoRepository", (it) => {
-  it.effect("lists a user's todos oldest first", () => /* … */);
+layer(ArtifactRepositoryLayer.pipe(Layer.provideMerge(D1TestLayer)))("ArtifactRepository", (it) => {
+  it.effect("stores an artifact with its first version", () => /* … */);
 });
 ```
 
-### tl.safety: a test cannot reach a real database
+### tl.safety: a test cannot reach a deployed database
 
-It would take three independent failures:
-
-1. **Structural.** The database URL comes only from the container. Tests use `layer(options)`, never `layerConfig` (`@bober-artifacts/effect/layer-config-only-in-roots`).
-2. **No environment.** Tests read no `Config`, so a stray `Config.String("DATABASE_URL")` fails with `ConfigError`.
-3. **Guard.** `PgTest` refuses any host that is not `localhost` or `127.0.0.1`.
+A Worker reaches D1 only through its binding, and a test's binding comes only from Miniflare. There is no database URL to get wrong. Tests use `layer(options)`, never `layerConfig` (`@bober-artifacts/effect/layer-config-only-in-roots`), so no deployed setting reaches them either.
 
 ### tl.config: application config in tests
 
 Prefer `Service.layer(options)` with plain values. When a test must go through `layerConfig`, provide `ConfigProvider.layer(ConfigProvider.fromUnknown({ … }))`. Never mutate `process.env`.
 
-Source: `effect/src/Layer.ts` (`mock`), `@effect/vitest` (`layer`), Testcontainers PostgreSQL module, PostgreSQL docs on template databases.
+Source: `effect/src/Layer.ts` (`mock`), `@effect/vitest` (`layer`), `packages/database/src/testing/d1-test.ts`, `miniflare`.

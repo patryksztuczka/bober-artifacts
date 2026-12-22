@@ -14,10 +14,9 @@ Open a todo list with the six steps.
 Reproduce on the surface where the bug shows:
 
 - the web app: the `verify-web` skill (`pnpm dev`, `pnpm dev:doctor`, then drive the browser);
-- the mobile app: the `verify-mobile` skill (`pnpm dev:mobile`, then drive the simulator with agent-device);
 - the api: a request to the URL in `.dev/state.json`;
-- the CLI: `pnpm cli <command>`;
-- SQL or a store: an integration test on Postgres (`pnpm test:integration`).
+- an MCP tool: a connected assistant, or a `tools/call` request to `/api/mcp`;
+- SQL or a store: an integration test on Miniflare's D1 (`pnpm test:integration`).
 
 Ask the user to reproduce only after you drove the surface as far as it goes, and say exactly what you could not reach. If it does not fire, tighten the conditions, synthesise the trigger or add logging until it does. No repro, no fix.
 
@@ -39,9 +38,9 @@ The original repro now passes, on the same surface it failed on. A unit test pro
 
 When the bug has a cheap local test path, the failing test lands in a commit before the fix (the `principle-sequence-verifiable-units` skill). When the only test would be slow, flaky or mostly mocks, skip it and keep the repro command instead (the `principle-test-behavior-not-implementation` skill).
 
-## 6. Open the pull request
+## 6. Land it
 
-The `file-pr` skill.
+Commit. When the user asked for a pull request, use the `file-pr` skill.
 
 ## When you are a delegate
 

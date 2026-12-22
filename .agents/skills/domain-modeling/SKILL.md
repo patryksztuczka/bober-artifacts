@@ -18,7 +18,7 @@ Build and sharpen the project's domain model while you design. This skill is the
     ├── adr-template.md
     ├── system/
     │   └── adr/              ← decisions that belong to no single context
-    ├── todos/
+    ├── artifacts/
     │   ├── GLOSSARY.md       ← what each term means
     │   ├── adr/              ← the decisions, in the order they were made
     │   └── <module>.md       ← a module file: decisions and traps the code does not show
@@ -31,7 +31,7 @@ A context folder mirrors a context folder in code: `packages/core/src/<context>/
 
 ### Challenge against the glossary
 
-When the user uses a term that conflicts with the context's `GLOSSARY.md`, say so at once. "Your glossary defines 'done' as X, but you seem to mean Y. Which is it?"
+When the user uses a term that conflicts with the context's `GLOSSARY.md`, say so at once. "Your glossary defines 'Current version' as X, but you seem to mean Y. Which is it?"
 
 ### Sharpen fuzzy language
 
@@ -43,7 +43,7 @@ When relationships between concepts come up, test them with specific scenarios. 
 
 ### Cross-reference with code
 
-When the user states how something works, check whether the code agrees. If it does not, say so: "The code deletes the todo, but you just said a removed todo can be restored. Which is right?"
+When the user states how something works, check whether the code agrees. If it does not, say so: "The code deletes every version with the artifact, but you just said a deleted artifact can be restored. Which is right?"
 
 ### Update GLOSSARY.md inline
 
@@ -60,7 +60,7 @@ These are read from the code and change faster than prose, so a copy in the glos
 - file paths and package names
 - table, column and index names
 - issue and pull request numbers
-- endpoint, route and RPC lists
+- endpoint, route and MCP tool lists
 - config values: limits, timeouts, sizes, environment variable names
 
 ADR numbers are allowed. An ADR records a decision, and a term may say which decision shaped it.
@@ -71,13 +71,13 @@ If a definition needs one of the forbidden items to make sense, it describes the
 
 When two contexts use a term, one owns it and carries the full definition. The other keeps one sentence on how it frames the term, plus a link to the owner's entry. Two full definitions in different words are a defect: the day they disagree, nobody can say which is right.
 
-Pick the owner by asking which context would have to change if the term's meaning changed. The context that produces the thing usually owns the word. In this starter, Identity owns User; Todos says a todo belongs to a User and links to Identity's entry.
+Pick the owner by asking which context would have to change if the term's meaning changed. The context that produces the thing usually owns the word. Here, Identity owns User; Artifacts says an Owner is the User who published an artifact and links to Identity's entry.
 
 One home per piece of knowledge is the general rule, in [docs/README.md](../../../docs/README.md#where-a-sentence-belongs); what a comment may say is root ADR 0004. This skill covers `GLOSSARY.md`, `CONTEXT-MAP.md`, module files and ADRs.
 
 ### Module files
 
-A module file, such as `docs/internals/todos/todos.md`, records what a maintainer would get wrong from the code alone: the decisions behind the module and their reasons, the constraints it shares with other modules or contexts, and the traps the source does not show. Before writing a paragraph, ask what a maintainer would break without it. If reading the code answers the question, leave the paragraph out.
+A module file, such as `docs/internals/artifacts/sharing.md`, records what a maintainer would get wrong from the code alone: the decisions behind the module and their reasons, the constraints it shares with other modules or contexts, and the traps the source does not show. Before writing a paragraph, ask what a maintainer would break without it. If reading the code answers the question, leave the paragraph out.
 
 It is not a specification. Do not restate every rule, list values, states or limits, or narrate the order of steps; the code and its tests record those. A number belongs only when the number is the decision, and then with its reason. Cite an ADR where its decision is the point, not on every sentence. Link glossary terms rather than redefining them.
 
@@ -91,7 +91,7 @@ A new bounded context gets, in one change: a line in `CONTEXT-MAP.md` with its r
 
 ### Recording a decision
 
-An ADR goes in the owning context's `docs/internals/<context>/adr/`, or in `docs/internals/system/adr/` when it belongs to no single context. Number it one past the highest number in that folder; numbering is per folder, and it is cited as "Todos ADR 0001" or "root ADR 0004". Never renumber an existing ADR. Start from [`docs/internals/adr-template.md`](../../../docs/internals/adr-template.md).
+An ADR goes in the owning context's `docs/internals/<context>/adr/`, or in `docs/internals/system/adr/` when it belongs to no single context. Number it one past the highest number in that folder; numbering is per folder, and it is cited as "Artifacts ADR 0001" or "root ADR 0004". Never renumber an existing ADR. Start from [`docs/internals/adr-template.md`](../../../docs/internals/adr-template.md).
 
 In the same change, update the module file the decision affects, so the current state and the history never disagree. If the decision changes a term's meaning, update the glossary entry too. When an ADR replaces an older one, set the older one's status to `superseded by <context> ADR NNNN` and leave its text alone.
 

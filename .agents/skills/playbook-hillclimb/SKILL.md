@@ -17,7 +17,7 @@ The rule: one change, one measurement, keep or revert. Never stack untested chan
 
 ## Loop
 
-4. **Ground each hypothesis in a mechanism**: "move the session lookup off the todo list query because it runs once per row", not "try caching something". For a speed metric, order them by the list in step 2 of the `playbook-perf-issue` skill.
+4. **Ground each hypothesis in a mechanism**: "move the session lookup off the artifact list query because it runs once per row", not "try caching something". For a speed metric, order them by the list in step 2 of the `playbook-perf-issue` skill.
 5. **One hypothesis per attempt:**
    - Hand the change to a subagent with a tight scope and review its diff. Run independent hypotheses in parallel, each in its own worktree.
    - Measure before and after with the frozen harness, and run the gate.
@@ -25,7 +25,7 @@ The rule: one change, one measurement, keep or revert. Never stack untested chan
    - One commit per kept change, staging only its files. Log the row either way.
 6. **Push past the first plateau.** After several rejects in a row, change category, combine near-misses, reread the code, or try something bolder. Correctness and simplicity outrank the number: revert a win that breaks behaviour, and keep a simplification that holds the number.
 7. **Stop** when the condition is met, or when the remaining ideas cost more than they would gain. Do not loosen the condition to meet it, and do not quit while cheap untried ideas remain. If you are stuck, say so instead of looping.
-8. **Open the pull request** with the `file-pr` skill, the kept commits in the order they landed.
+8. **Land it**: the kept commits, in the order they landed. When the user asked for a pull request, use the `file-pr` skill.
 
 ## When you are a delegate
 

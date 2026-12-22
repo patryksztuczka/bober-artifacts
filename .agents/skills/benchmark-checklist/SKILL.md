@@ -12,13 +12,13 @@ For a quick ballpark the user asked for, one run is enough. Still answer questio
 
 ## Before you run
 
-- Write the claim you expect to make, in the words you would ship: "listing todos is 30% faster at p50 with 5,000 rows". The questions test that sentence.
+- Write the claim you expect to make, in the words you would ship: "listing artifacts is 30% faster at p50 with 5,000 rows". The questions test that sentence.
 - Read the measurement script. Note what it times, what it counts and what it ignores.
 - Check that the machine is quiet (`uptime`). If you cannot stop what is running, alternate the two sides so both see the same noise, and say so.
 
 ## The questions
 
-1. **Why not twice as good?** Name the limiter. Profile in a run you do not report, because profilers slow the work: `node --cpu-prof` for the CLI, the browser's performance panel for the web app, `EXPLAIN ANALYZE` for a query, CPU per process for the rest. Watch the load generator too. If it saturates first, you measured the load generator. If a change did not move the number, the limiter explains why.
+1. **Why not twice as good?** Name the limiter. Profile in a run you do not report, because profilers slow the work: the Workers profiler in DevTools for the api, the browser's performance panel for the web app, `EXPLAIN QUERY PLAN` and the `rows_read` D1 reports for a query, CPU per process for the rest. Watch the load generator too. If it saturates first, you measured the load generator. If a change did not move the number, the limiter explains why.
 2. **Was each side set up like production?** Production build, production flags, the same data, the same versions, connection settings as deployed, caches as warm or cold as users see them. If one side runs on defaults, you compared configurations. A limiter that is a setting (a missing index, a commit per row, a dev build) means that side is untuned: tune it and measure again before picking a winner.
 3. **Does it break a limit?** Do the arithmetic. Removing a part that takes 10% of a request can make it at most about 11% faster. A result past a limit measured something else: a cache, a no-op or a bug.
 4. **Did it error?** Count failures and non-2xx responses, and check that the outputs are right, not just present. Rejections are often fast; timeouts and retries are slow. If the script does not count errors, add the count.

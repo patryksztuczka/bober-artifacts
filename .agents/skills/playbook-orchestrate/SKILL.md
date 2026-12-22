@@ -29,15 +29,15 @@ You own the judgement: what gets built, its shape, how it splits, and whether wh
 
 6. **Write each brief from [brief-template.md](brief-template.md)** and fill every field. Name skills by name, so the delegate loads them with the Skill tool. Give principles as paths to their `SKILL.md`, since the Skill tool does not load them. Put a decision you have made under "Decided already", so the delegate builds to it instead of designing again. Check that every skill name in the brief exists in `.agents/skills/`.
 7. **Run the delegates.**
-   - Only slices with disjoint paths run in parallel. A delegate that writes code gets its own worktree: `delegate_task` with `isolation: "worktree"` in T3 Code, the Agent tool's `isolation: "worktree"` in Claude Code. `pnpm dev` gives each worktree its own ports, database and Mailpit inbox.
-   - Delegates share one machine. At most two of them run the dev stack, a simulator or a measurement at once. Check `uptime` and free disk (`df -h .`) before you start a third.
+   - Only slices with disjoint paths run in parallel. A delegate that writes code gets its own worktree: `delegate_task` with `isolation: "worktree"` in T3 Code, the Agent tool's `isolation: "worktree"` in Claude Code. `pnpm dev` gives each worktree its own ports, database and mail.
+   - Delegates share one machine. At most two of them run the dev stack or a measurement at once. Check `uptime` and free disk (`df -h .`) before you start a third.
    - Wait for the result; do not poll it.
 8. **Check what comes back** (the `principle-prove-it-works` skill).
    - Read the step report. A playbook step marked skipped without a reason goes back to the delegate.
    - Read the diff. Rerun the decisive command yourself before you repeat a number to the user.
    - Run the `code-review` skill on the branch when the shape was a close call or the slice reached into another context.
-   - Verify on the real surface, as step 5 of the `playbook-feature` skill lists: `verify-web`, `verify-mobile`, `pnpm test:integration`.
+   - Verify on the real surface, as step 5 of the `playbook-feature` skill lists: `verify-web`, `pnpm test:integration`.
    - A finding a reviewer reports twice against a rule a skill already states goes through the `correct` skill.
-9. **Land.** Each delegate opens its pull request with the `file-pr` skill and links it. You watch the pull requests, answer review threads or send them back to the delegate, and keep the order the slices must merge in.
+9. **Land.** Bring the slices to `master` in the order they must merge. When the user asked for pull requests, each delegate opens its own with the `file-pr` skill and links it. You watch those, and answer review threads or send them back to the delegate.
 
 **Reply:** what was built; the slices, each with its playbook, its delegate's result and the steps it skipped and why; how you checked the results; and the decisions still open.

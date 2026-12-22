@@ -1,23 +1,31 @@
-# Connecting an AI assistant
+# AI assistants
 
-You can let an AI assistant that supports MCP, such as Claude or Cursor, read and change your todos for you.
+An assistant that supports MCP, such as Claude, can publish and manage artifacts for you.
 
 ## Connect
 
-1. In your assistant, add a remote MCP server with the address of the app followed by `/api/mcp`, for example `https://app.example.com/api/mcp`.
-2. The assistant opens the app in your browser. Sign in if you are not signed in yet.
-3. The app shows which assistant is asking and what it will be able to do. Choose **Allow**.
+The app shows the address to use under **Connect an AI assistant**. In Claude Code, run this with the address of your app:
 
-Your browser then goes back to the assistant, and it can list, add, change and remove your todos. It acts as you and sees only your todos.
+```sh
+claude mcp add --transport http bober-artifacts https://artifacts.example.com/api/mcp
+```
 
-For a task that takes several steps, such as "mark every todo about the trip as done", the assistant can write a short program and run it with the `execute` tool instead of calling each tool in turn. The program runs in a sandbox with no access to anything but your todos, and stops after 10 seconds.
+Then type `/mcp` and choose the server to sign in. In another assistant, add a remote MCP server or a custom connector with the same address.
 
-## Say no
+The app opens in your browser. Sign in if you are not signed in, check which assistant is asking, and choose **Allow**. Choose **Deny** and it gets nothing. The request works for 10 minutes; if it expired, start again from the assistant.
 
-Choose **Deny** on the same screen. The assistant gets nothing and goes back to where it started.
+## What to ask for
+
+- "Publish this report as an artifact."
+- "Add a chart of the last quarter to it." The address stays the same.
+- "Share it with jane@example.org so she can edit."
+- "Show viewers version 3 until I say otherwise."
+- "Go back to the version from before the last change."
+- "Add these photos to the page." The assistant sends large files through an upload link.
 
 ## Good to know
 
-- The request to connect works for 10 minutes. If the app says it expired, start again from your assistant.
-- Removing a todo through the assistant is as permanent as removing it in the app.
-- Start from **Sign in**, not from **Create an account**. If you sign up during the connection, confirm your email and then connect again from the assistant.
+- The assistant acts as you. It can do what you can: open what is shared with you, and change, share and delete what you own.
+- Deleting through the assistant is as permanent as deleting in the app, and sharing with anyone who has the link takes effect at once. Read what it wants to do before you agree.
+- An artifact somebody else wrote can contain text meant to mislead an assistant. Be careful when you ask it to read one and act on it.
+- The connection stays after you sign out, and as long as the assistant uses it at least once in 30 days. To end it, remove the server in the assistant. If you no longer have that assistant, ask whoever runs the app to end it.

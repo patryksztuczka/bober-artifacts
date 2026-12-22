@@ -1,48 +1,50 @@
 # 02 · Typed errors
 
-The E channel is how a function says what can go wrong. When every expected failure is a named, tagged value, a caller can recover from it by tag, the HTTP and RPC layers encode it, and a log line says what happened without a stack trace.
+The E channel is how a function says what can go wrong. When every expected failure is a named, tagged value, a caller can recover from it by tag, the HTTP and MCP layers encode it, and a log line says what happened without a stack trace.
 
 ## Rules
 
 ### errors.base: domain errors are `Schema.TaggedError`
 
-Every domain error extends `Schema.TaggedError`. It is yieldable, a handler catches it by tag, and it encodes over HTTP and RPC with the same schema. Nothing extends `Error` or another built-in error class, tests included (`@bober-artifacts/effect/no-error-subclass`).
+Every domain error extends `Schema.TaggedError`. It is yieldable, a handler catches it by tag, and it encodes over HTTP and MCP with the same schema. Nothing extends `Error` or another built-in error class, tests included (`@bober-artifacts/effect/no-error-subclass`).
 
 Pass `{ readonly brand: unique symbol }` as the second type argument. Two error classes with the same fields are otherwise assignable to each other, and the compiler would let one stand in for the other.
 
 ```ts
-// packages/domain/src/todos/todo.errors.ts
-export class TodoNotFoundError extends Schema.TaggedError<
-  TodoNotFoundError,
+// packages/domain/src/artifacts/artifact.errors.ts
+export class ArtifactNotFoundError extends Schema.TaggedError<
+  ArtifactNotFoundError,
   { readonly brand: unique symbol }
->()("TodoNotFoundError", { id: TodoId }, { httpApiStatus: 404 }) {}
+>()("ArtifactNotFoundError", { id: ArtifactId }, { httpApiStatus: 404 }) {}
 
 // in an Effect.gen / Effect.fn body: always `return yield*`
-return yield * new TodoNotFoundError({ id });
+return yield * new ArtifactNotFoundError({ id });
 ```
 
 ### errors.home: an error lives in a `*.errors.ts` file
 
-An error that crosses the wire (a contract's `failure`, or an HttpApi endpoint's `error`) lives in `packages/domain/src/<context>/<x>.errors.ts`, beside the contract that names it. An error only the server sees, such as a store's storage failure, lives in the module's `x.errors.ts` under `packages/core/src/<context>/`. `@bober-artifacts/effect/tagged-error-naming` refuses an error class anywhere else.
+An error that crosses the wire (a contract's `failure`, or an HttpApi endpoint's `error`) lives in `packages/domain/src/<context>/<x>.errors.ts`, beside the contract that names it. An error only the server sees, such as a mail that could not be delivered, lives in the module's `x.errors.ts` under `packages/core/src/<context>/`. `@bober-artifacts/effect/tagged-error-naming` refuses an error class anywhere else.
 
 ### errors.naming: the name ends in `Error` and equals the tag
 
 ```ts
 // good
-class TodoNotFoundError extends Schema.TaggedError<
-  TodoNotFoundError,
+class ArtifactNotFoundError extends Schema.TaggedError<
+  ArtifactNotFoundError,
   { readonly brand: unique symbol }
->()("TodoNotFoundError", { id: TodoId }) {}
+>()("ArtifactNotFoundError", { id: ArtifactId }) {}
 
 // bad: missing suffix, and the tag differs from the class name
-class TodoNotFound extends Schema.TaggedError<TodoNotFound>()("NotFound", { id: TodoId }) {}
+class ArtifactNotFound extends Schema.TaggedError<ArtifactNotFound>()("NotFound", {
+  id: ArtifactId,
+}) {}
 ```
 
 ### errors.granularity: one class per failure, one union per module
 
 ```ts
 // good
-export type TodosServiceError = TodoNotFoundError | TodoStorageError;
+export type RestoreError = ArtifactNotFoundError | VersionNotFoundError;
 
 // bad: callers match on message strings
 class AppError extends Schema.TaggedError<AppError>()("AppError", { message: Schema.String }) {}
@@ -50,29 +52,29 @@ class AppError extends Schema.TaggedError<AppError>()("AppError", { message: Sch
 
 ### errors.context: name the failure, keep its source, say how to fix it
 
-An error carries the fields a reader needs to act without opening a debugger: what was refused, the input or id that caused it, and, for a failure a person can fix, what to do. Translate a lower-level failure into the module's error at the boundary where it happens, and keep its cause in a `Schema.Defect()` field.
+An error carries the fields a reader needs to act without opening a debugger: what was refused, the input or id that caused it, and, for a failure a person can fix, what to do. Translate a lower-level failure into the module's error at the boundary where it happens, and keep its cause: the whole cause in a `Schema.Defect()` field, or its message when that is all a log needs.
 
 ```ts
-export class TodoStorageError extends Schema.TaggedError<
-  TodoStorageError,
+export class MailDeliveryError extends Schema.TaggedError<
+  MailDeliveryError,
   { readonly brand: unique symbol }
->()("TodoStorageError", { operation: Schema.String, cause: Schema.Defect() }) {}
+>()("MailDeliveryError", { recipient: Schema.String, reason: Schema.String }) {}
 
-// packages/database/src/todo.repository.ts
-insert(row).pipe(Effect.mapError((cause) => new TodoStorageError({ operation: "insert", cause })));
+// packages/mail/src/cloudflare-mailer.ts
+Effect.mapError(({ message }) => new MailDeliveryError({ recipient: to.email, reason: message }));
 ```
 
-An error a person reads, such as a CLI failure, overrides `message` to say what went wrong and how to fix it, and may set `Runtime.errorExitCode` so `runMain` exits with a deliberate code:
+A failing database is not in this list. Nothing a caller does can fix it, so a repository ends its operations with `Effect.orDie` and a store's signature names no storage error (`errors.defects`).
+
+An error the operator reads, such as a bad setting that stops the Worker from starting, overrides `message` to say what went wrong and how to fix it:
 
 ```ts
-export class MigrationFailedError extends Schema.TaggedError<
-  MigrationFailedError,
+export class SharedOriginError extends Schema.TaggedError<
+  SharedOriginError,
   { readonly brand: unique symbol }
->()("MigrationFailedError", { file: Schema.String, cause: Schema.Defect() }) {
-  override readonly [Runtime.errorExitCode] = 2;
-
+>()("SharedOriginError", { host: Schema.String }) {
   override get message(): string {
-    return `Migration ${this.file} failed. Fix the SQL, then run \`cli db migrate\` again.`;
+    return `APP_ORIGIN and CONTENT_ORIGIN are both on ${this.host}; artifact content needs a hostname of its own`;
   }
 }
 ```
@@ -89,18 +91,18 @@ An error that an HttpApi endpoint returns declares its status as the third argum
 - Never `throw` inside Effect code (`@bober-artifacts/effect/no-throw-in-effect`), and never `Effect.fail("…")` or `Effect.fail(new Error(…))` (`@bober-artifacts/effect/no-untyped-failure`).
 
 ```ts
-const session =
+const profile =
   yield *
   Effect.tryPromise({
-    try: () => auth.api.getSession({ headers }),
-    catch: () => new AuthenticationUnavailableError({}),
+    try: () => directory.lookup(clientId),
+    catch: (cause) => new McpClientDirectoryUnavailableError({ reason: String(cause) }),
   });
 
 // cannot happen unless we have a bug
 const header = yield * parseHeader(bytes).pipe(Effect.orDie);
 ```
 
-`Effect.orDie` hides a failure. Use it only where the failure really is impossible, never to make a type check pass.
+`Effect.orDie` hides a failure. Use it where the failure is impossible, or where no caller could react to it, such as a failing database in a repository. Never use it to make a type check pass.
 
 ### errors.values: nothing throws
 
@@ -124,16 +126,18 @@ const limit = yield * Effect.fromResult(parseLimit(query.limit));
 
 ```ts
 effect.pipe(
-  Effect.catchTag("TodoNotFoundError", () => Effect.succeed(Option.none())),
-  Effect.catchTag(["UnauthorizedError", "AuthenticationUnavailableError"], () => signIn),
-  Effect.catchTags({ TodoStorageError: (error) => Effect.die(error) }),
+  Effect.catchTag("ArtifactNotFoundError", () => Effect.succeed(Option.none())),
+  Effect.catchTag(["UnauthorizedError", "SignInRequiredError"], () => signIn),
+  Effect.catchTags({
+    MailDeliveryError: (error) => Effect.logError("invitation mail failed", error),
+  }),
 );
 ```
 
-Recover by tag, never by class: no `instanceof …Error` (`@bober-artifacts/effect/no-error-instanceof`) and no hand-written `_tag` checks (`anti-slop-effect/no-manual-effect-error-tag`, `no-manual-tag-comparison`). Outside `catchTag`, test a value with `Predicate.isTagged(value, "TodoNotFoundError")` or `Schema.is(TodoNotFoundError)`.
+Recover by tag, never by class: no `instanceof …Error` (`@bober-artifacts/effect/no-error-instanceof`) and no hand-written `_tag` checks (`anti-slop-effect/no-manual-effect-error-tag`, `no-manual-tag-comparison`). Outside `catchTag`, test a value with `Predicate.isTagged(value, "ArtifactNotFoundError")` or `Schema.is(ArtifactNotFoundError)`.
 
-A fallback is right only when its value is a valid domain answer. Turning a storage failure into an empty list hides an outage; keep refusal, defect and success distinct.
+A fallback is right only when its value is a valid domain answer. Turning a failed read into an empty list hides an outage; keep refusal, defect and success distinct.
 
 v4 renamed `catchAll` to `Effect.catch`, `catchAllCause` to `Effect.catchCause` and `catchSome` to `Effect.catchFilter`. `Cause` is flat: iterate `cause.reasons`.
 
-Source: `effect/AGENTS.md` (Error handling), `ai-docs/src/01_effect/04_errors/`, `Schema.ts` (`TaggedError`), `Runtime.ts` (`errorExitCode`), `http-api/HttpApiSchema.ts` (`httpApiStatus`).
+Source: `effect/AGENTS.md` (Error handling), `ai-docs/src/01_effect/04_errors/`, `Schema.ts` (`TaggedError`), `http-api/HttpApiSchema.ts` (`httpApiStatus`).

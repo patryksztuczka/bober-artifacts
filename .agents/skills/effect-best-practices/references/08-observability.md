@@ -6,17 +6,17 @@ When a request fails, someone has to see why. Spans and structured logs come alm
 
 ### obs.spans: service methods are `Effect.fn`
 
-`Effect.fn("Name")` creates a span for every call and captures a stack frame at the call site. Use it for every service method and exported workflow. Use `Effect.fnUntraced` in hot inner loops and for helpers that are not a useful tracing boundary. A store adapter's operations carry no span of their own ([05](05-project-structure.md)).
+`Effect.fn("Name")` creates a span for every call and captures a stack frame at the call site. Use it for every service method and exported workflow. Use `Effect.fnUntraced` in hot inner loops and for helpers that are not a useful tracing boundary. An adapter's operations are `Effect.fn` too ([05](05-project-structure.md)).
 
 ```ts
 // good
-const create = Effect.fn("TodosService.create")(function* (owner: UserId, input: NewTodo) {
-  yield* Effect.annotateCurrentSpan({ "user.id": owner });
+const get = Effect.fn("ArtifactsService.get")(function* (user: User, id: ArtifactId) {
+  yield* Effect.annotateCurrentSpan({ "artifact.id": id });
   // …
 });
 
 // bad: no span, no call-site frame
-const create = (owner: UserId, input: NewTodo) =>
+const get = (user: User, id: ArtifactId) =>
   Effect.gen(function* () {
     /* … */
   });
@@ -27,8 +27,8 @@ Extra arguments to `Effect.fn` act like `pipe`. Do not call `.pipe` on the resul
 ### obs.names: the span name is `<ServiceClass>.<method>`
 
 ```ts
-Effect.fn("TodosService.list");
-Effect.fn("TodosService.update");
+Effect.fn("ArtifactsService.list");
+Effect.fn("ArtifactRepository.find");
 ```
 
 The name is a string literal (`@bober-artifacts/effect/effect-fn-name`, which can autofix it).
@@ -37,10 +37,10 @@ The name is a string literal (`@bober-artifacts/effect/effect-fn-name`, which ca
 
 ```ts
 // good
-yield * Effect.logInfo("Todo created", { todoId: todo.id, owner });
+yield * Effect.logInfo("Artifact published", { artifactId: artifact.id, ownerId: user.id });
 
 // bad: cannot be grouped or filtered
-yield * Effect.logInfo("Created todo " + todo.id + " for " + owner);
+yield * Effect.logInfo("Published " + artifact.id + " for " + user.id);
 ```
 
 The first argument is a literal (`@bober-artifacts/effect/log-literal-message`). Loggers are installed as a set, and the minimum level is a reference:
@@ -50,7 +50,7 @@ Logger.layer([Logger.consoleJson, Logger.tracerLogger]);
 Layer.succeed(References.MinimumLogLevel, "Info");
 ```
 
-`console` output goes to the container's stdout (`docker logs`), or to Workers Logs on the Cloudflare host. `Logger.consoleJson` gives one searchable JSON line per log in both.
+`console` output goes to Workers Logs, and locally to `.dev/logs/api.log`. `Logger.consoleJson` gives one searchable JSON line per log. Never log a sign-in code, a token, a signed link or an artifact's content.
 
 ### obs.errors: report at the boundary, once
 

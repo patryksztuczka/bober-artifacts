@@ -1,6 +1,6 @@
 ---
 name: playbook-perf-issue
-description: Fix a measured slowness against a baseline. Capture and vet a baseline, ground hypotheses in a profile, try the cheapest kind of fix first, measure after, and cite the numbers in the pull request. Use when something is slow, a page or request takes too long, a query is heavy, or the user asks to make something faster.
+description: Fix a measured slowness against a baseline. Capture and vet a baseline, ground hypotheses in a profile, try the cheapest kind of fix first, measure after, and cite the numbers. Use when something is slow, a page or request takes too long, a query is heavy, or the user asks to make something faster.
 ---
 
 # Perf issue
@@ -10,10 +10,10 @@ You own the measurement. Tie every fix to a number; do not read the source inste
 1. **Capture a baseline** on the surface where the slowness shows, and vet it with the `benchmark-checklist` skill (read `.agents/skills/benchmark-checklist/SKILL.md`):
    - the web app: a performance recording in the browser on the dev stack, or the Network panel timings;
    - a request: timings of repeated calls to the api URL in `.dev/state.json`;
-   - SQL: `EXPLAIN (ANALYZE, BUFFERS)` on a database with realistic row counts;
-   - the api server or the CLI: `node --cpu-prof`.
+   - SQL: `EXPLAIN QUERY PLAN`, and the rows read D1 reports in `meta.rows_read`, on a database with realistic row counts;
+   - the api: a CPU profile of the local Worker in DevTools, or the CPU time in the Worker's metrics on the dashboard.
 
-   Local numbers come from the api under `node --watch` and Docker Postgres, not from the deployed host and the production Postgres. They rank fixes well, but they do not predict production latency; say so next to any absolute number.
+   Local numbers come from workerd and a D1 file on your machine, not from the deployed Worker and a D1 across the network. They rank fixes well, but they do not predict production latency; say so next to any absolute number.
 
 2. **Ground the hypotheses** in the profile and the code, not in a guess. Try the fixes in this order and stop at the first that meets the target:
    1. Don't do it: drop work whose result nothing uses.
@@ -25,7 +25,7 @@ You own the measurement. Tie every fix to a number; do not read the source inste
    7. Do it cheaper: a faster algorithm, an index.
 3. **Plan the fix** from the profile. If it crosses a module boundary, run the `architect` skill. For a fix larger than a few lines, hand it to a subagent with the scope and the measurement command, and review its diff. Verify each attempt before the next (the `principle-sequence-verifiable-units` skill).
 4. **Measure after** with the same command and conditions. Compare the runs, not impressions. "Inconclusive" is a valid result; say it.
-5. **Open the pull request** with the `file-pr` skill, with one primary number in the description and the runs, spread and limiter in a linked note.
+5. **Land it** with one primary number in the commit message, and the runs, spread and limiter in your reply. When the user asked for a pull request, use the `file-pr` skill.
 
 ## When you are a delegate
 

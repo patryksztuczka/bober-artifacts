@@ -22,9 +22,13 @@ The Effect diagnostics flag each global in the left column at `error`, inside Ef
 A timestamp comes from `DateTime.now`; a duration uses `Clock.monotonicTimeNanos`. `DateTime.nowUnsafe` calls `Date.now()` behind the Clock's back, so `TestClock` cannot move it. The Effect diagnostic `globalDate` flags `Date.now()` and every `new Date(…)`.
 
 ```ts
-const create = Effect.fn("TodosService.create")(function* (owner: UserId, input: NewTodo) {
-  const createdAt = yield* DateTime.now;
-  return yield* store.insert({ owner, title: input.title, createdAt });
+const restore = Effect.fn("ArtifactsService.restore")(function* (
+  id: ArtifactId,
+  version: VersionNumber,
+) {
+  const updatedAt = yield* DateTime.now;
+
+  return yield* store.setVersion(id, version, updatedAt);
 });
 ```
 
@@ -32,13 +36,13 @@ Do not wrap the clock in a service of your own, such as a `TimeProvider`. `Effec
 
 ### defaults.random: ids and secrets come from `Crypto`
 
-`Random` is seedable and not cryptographically secure: use it for jitter, sampling and shuffles. An id or a token comes from the `Crypto.Crypto` service (`import { Crypto } from "effect"`). Unlike `Random`, it is not a default service, so the composition root provides it: `NodeServices.layer` includes it on Node, and on the Worker and in the browser the composition root builds it once with `Crypto.make` over Web Crypto. `randomUUIDv7()` sorts by creation time, which suits primary keys; never use it as a secret. Its methods fail with `PlatformError`, which a service maps to its own error or treats as a defect.
+`Random` is seedable and not cryptographically secure: use it for jitter, sampling and shuffles. An id or a token comes from the `Crypto.Crypto` service (`import { Crypto } from "effect"`). Unlike `Random`, it is not a default service, so the composition root provides it: `apps/api/src/web-crypto.layer.ts` builds it once with `Crypto.make` over Web Crypto. `randomUUIDv7()` sorts by creation time, which suits primary keys; never use it as a secret. Its methods fail with `PlatformError`, which a service maps to its own error or treats as a defect.
 
 ```ts
 import { Crypto } from "effect";
 
 const crypto = yield * Crypto.Crypto;
-const id = TodoId.make(yield * crypto.randomUUIDv7().pipe(Effect.orDie));
+const id = JobRunId.make(yield * crypto.randomUUIDv7().pipe(Effect.orDie));
 ```
 
 Capture `Crypto` in the service's `make`, like any other dependency ([04](04-services-and-layers.md)). Tests that need predictable ids use `TestCrypto` from `effect/testing`.

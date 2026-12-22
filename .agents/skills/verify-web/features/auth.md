@@ -1,33 +1,32 @@
-# Auth
+# Sign-in
 
-## What exists
+better-auth in the api: a 6-digit code sent by email, and OAuth for MCP clients (Identity ADR 0003). Pages `/sign-in` and `/oauth/consent`, and a "Sign out" button in the header. The api answers `401` without a session. A session lasts 7 days and is not extended.
 
-Email and password through better-auth, mounted at `/api/auth` in the api, with verified email required: sign-up sends a Verification link, and sign-in refuses an unverified User and sends a new one. Password reset by mail. GitHub and Google sign-in when their client id and secret are set; `GET /api/sign-in-methods` tells the web which buttons to show. Pages `/sign-up`, `/sign-in`, `/check-email`, `/email-verified`, `/forgot-password`, `/reset-password`, and a "Sign out" button in the header. The api reads the session in its HttpApi and RPC middleware and answers `401` without one.
+A code is mailed only to a Member or to someone an artifact is shared with. The page says the same thing either way.
 
-Mail goes through the `Mailer` port; locally it lands in Mailpit, at `urls.mailpit` in `.dev/state.json` (root ADR 0006).
-
-Code: `apps/web/src/features/auth/`, `packages/auth/`, `packages/core/src/mail/` (templates), `packages/mail/`, tables created in `packages/database/migrations/0001_init.sql`.
+Code: `apps/web/src/features/auth/`, `packages/auth/`, `packages/core/src/mail/templates/sign-in-code.ts`, `packages/mail/`, tables created in `packages/database/migrations/0001_auth.sql`.
 
 ## How to reach it
 
-`/sign-in` and `/sign-up` while signed out. The demo user is `demo@example.com` / `demo12345`; `pnpm dev:doctor` creates and verifies it. For a new user, use a unique email such as `verify+<timestamp>@example.com`. Read mail in the Mailpit UI, or through its API: `GET <mailpit>/api/v1/search?query=to:<email>` for the newest message id, then `GET <mailpit>/api/v1/message/<id>` for its `Text` and `HTML`.
+`/sign-in` while signed out. Any address at `example.com` is a Member in dev. Use a fresh one for each run, such as `verify+<timestamp>@example.com`, so the limit of 5 codes an hour does not stop you. `node scripts/dev.mjs mail` prints the newest mail.
 
 ## Drive
 
-1. On `/sign-up`, submit the empty form. Three field errors appear: name, email, password.
-2. Sign up a new user. You land on `/check-email`, and Mailpit holds "Confirm your email" for that address within a second.
-3. Before confirming, sign in with that user on `/sign-in`. The page says the email is not verified and that a new link was sent; Mailpit holds a second mail.
-4. Open the link from the newest mail. After sign-up it lands on `/email-verified`; after a refused sign-in it returns to the requested page, signed in.
-5. Sign out, then on `/forgot-password` ask for a reset. Mailpit holds "Reset your password"; its link opens `/reset-password`. Set a new password and sign in with it.
-6. Sign in as the demo user. You see the demo user's todos, not the new user's.
+1. Open `/` signed out. You land on `/sign-in?redirectTo=%2F`.
+2. Submit an empty email, then `nope`. The field shows an error and no mail is sent.
+3. Ask for a code for a fresh Member. The code step appears, and the mail holds "<code> is your bober-artifacts code".
+4. Enter a wrong code. The page says it is not right and stays usable. Enter the right one: the sixth digit submits, and you land on the artifacts page.
+5. Sign out. You are on `/sign-in`, and going back in the browser does not show the artifacts.
+6. Ask for a code for an address that has no access, such as `nobody@example.org`. The page looks exactly like step 3, and no new mail appears.
+7. Open `/a/<id>` of a private artifact signed out, sign in as its owner, and check you land on that artifact.
+8. When you touched OAuth or MCP: connect a real client with `claude mcp add --transport http bober-dev <web>/api/mcp`, and check the consent page names it, and that both "Allow" and "Deny" return to it.
 
 ## What usually lies
 
-- **"Invalid origin" or a rejected callback URL in dev.** `pnpm dev` sets `AUTH_BASE_URL` to the web URL, so links in mail and redirects stay on the web origin, and `AUTH_TRUSTED_ORIGINS` to the api URL, because the Vite proxy rewrites `Origin` to it. If sign-in fails only in dev with `403`, or a mail link answers with an invalid-callback error, one of the two drifted. Check `.dev/logs/api.log`.
-- **A link from an old mail.** Verification links last 24 hours, reset links one hour and once. Always open the newest message for the address.
-- **The mail renders, the images do not.** The wordmark and the beaver load from `<app>/email/*.png`. In Mailpit they come from the web dev server; a 404 there means `apps/web/public/email/` is missing a file.
-- **Stale data after sign-out.** The private routes keep their atoms in their own registry, which sign-out disposes when it leaves them (root ADR 0010). If something moves the todos atoms to the root registry, the next user briefly sees the previous user's todos. Step 6 after step 4 catches it.
-- **A session cookie from an earlier run.** A reused browser profile is already signed in, so `/sign-in` jumps straight to `/todos`. Start from a fresh profile or sign out first.
-- **Unit tests of the forms.** They never talk to better-auth or Mailpit, so a broken `/api/auth` route or a broken mail adapter passes them.
-
-- **Verification mail after a refused sign-in goes to the home page.** `signIn.email` must receive a same-origin `callbackURL` for the requested page too. better-auth reuses it in the automatically sent verification mail. Checking only the sign-up mail misses this.
+- **An old code.** A new code replaces the previous one. Read the newest mail, and check that its "To" is the address you typed.
+- **"Too many tries" after a few runs.** The limits live in the database, so a restart does not reset them. Use a fresh address.
+- **"Invalid origin" in dev.** `pnpm dev` sets `APP_ORIGIN` to the web URL and `AUTH_TRUSTED_ORIGINS` to the api URL, because the Vite proxy rewrites `Origin` to it. If sign-in fails only in dev with `403`, one of the two drifted. Check `.dev/logs/api.log`.
+- **A mail that failed looks like one that was sent.** The page never says so. Look for `sign-in code mail failed` in `.dev/logs/api.log`.
+- **A session cookie from an earlier run.** A reused browser profile is already signed in, so `/sign-in` jumps to `/`. Start from a fresh profile or sign out first.
+- **Stale data after sign-out.** Private routes keep their atoms in their own registry, which sign-out disposes (root ADR 0010). Sign in as a second user in the same tab and check that the first user's artifacts never flash by.
+- **Unit tests of the forms.** They never talk to better-auth or the mail simulator, so a broken `/api/auth` route or mail adapter passes them.

@@ -12,7 +12,7 @@ A structure that matches the domain makes invalid states impossible to write and
 
 - A `Schema.TaggedUnion` with `match` (`schema.unions`) instead of a record with optional fields that are "set together", or two booleans that must agree.
 - A branded `Schema.Class` record (`schema.records`) instead of loose parameters passed around in the same group.
-- A state machine when a lifecycle has real transitions. The starter has none; add one when a lifecycle appears.
+- A state machine when a lifecycle has real transitions. The code has none; add one when a lifecycle appears.
 - One module that owns one piece of domain knowledge, named in the glossary, instead of modules split by step (load, validate, save) that repeat the same rules.
 - A lookup table or a map instead of an `if` chain spread across files.
 
