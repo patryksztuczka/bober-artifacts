@@ -49,6 +49,7 @@ MAIL_FROM_NAME=Artifacts
 - `MEMBERS` decides who may publish: a domain means everybody whose address is at exactly that domain, an address means one person. Everybody else can sign in only once something is shared with them, and cannot publish.
 - `MAIL_FROM_EMAIL` must be at the domain you onboarded. The mailbox does not have to exist.
 - `MAIL_FROM_NAME` is optional.
+- When the sender's domain is in another Cloudflare account than the Worker, onboard it there and add `MAIL_ACCOUNT_ID`, that account's id, and `MAIL_API_TOKEN`, an API token of that account that has only the Email Sending permission. The Worker then sends through Cloudflare's API instead of its binding, and the paid plan that counts for mail is that account's.
 
 Check the file with `APP_ENV=production pnpm env:check`.
 

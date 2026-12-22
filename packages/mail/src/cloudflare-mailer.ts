@@ -2,7 +2,9 @@ import type { SendClient } from "@alchemy.run/cloudflare/Email";
 import { MailDeliveryError, Mailer } from "@bober-artifacts/core/mail";
 import type { MailMessage } from "@bober-artifacts/core/mail";
 import { RuntimeContext } from "alchemy/RuntimeContext";
-import { Config, Effect, Layer } from "effect";
+import { Config, Effect, Layer, Option } from "effect";
+
+import { CloudflareApiMailer } from "./cloudflare-api-mailer.ts";
 
 export interface CloudflareMailerOptions {
   readonly client: SendClient;
@@ -37,7 +39,15 @@ const layerConfig = (client: SendClient) =>
         Config.withDefault("bober-artifacts"),
       );
 
-      return layer({ client, fromEmail, fromName });
+      const sendingAccount = yield* Config.all({
+        accountId: Config.String("MAIL_ACCOUNT_ID"),
+        apiToken: Config.Redacted("MAIL_API_TOKEN"),
+      }).pipe(Config.option);
+
+      return Option.match(sendingAccount, {
+        onNone: () => layer({ client, fromEmail, fromName }),
+        onSome: (account) => CloudflareApiMailer.layerFetch({ ...account, fromEmail, fromName }),
+      });
     }),
   );
 
