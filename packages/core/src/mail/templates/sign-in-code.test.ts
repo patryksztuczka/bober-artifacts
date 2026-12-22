@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { signInCode } from "./sign-in-code.ts";
 
-const data = { email: "ana@example.com", code: "042917", appUrl: "https://app.example.com" };
+const data = { email: "ana@example.com", code: "042917" };
 
 describe("signInCode", () => {
   it("shows the code in the subject, the html and the text", () => {
@@ -23,10 +23,10 @@ describe("signInCode", () => {
     }
   });
 
-  it("has no button and loads nothing remote", () => {
+  it("links nowhere and loads nothing remote, so spam filters see no phishing", () => {
     const mail = signInCode(data);
 
-    expect(mail.html).not.toContain("Button not working?");
+    expect(mail.html + mail.text).not.toMatch(/href|https?:/);
     expect(mail.html).not.toMatch(/<img|url\(|src=/);
   });
 

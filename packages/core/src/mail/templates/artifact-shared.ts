@@ -32,7 +32,8 @@ export const artifactShared = ({
 
   return {
     subject,
-    html: layout(appUrl, {
+    html: layout({
+      appUrl,
       preheader: permission,
       headline: oneLine(title),
       bodyHtml: `<strong style="color:#141414;">${escapeHtml(sharedBy)}</strong> shared this artifact with you. ${permission}`,

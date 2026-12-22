@@ -21,6 +21,7 @@ export interface MailAction {
 }
 
 export interface LayoutContent {
+  readonly appUrl?: string;
   readonly preheader: string;
   readonly headline: string;
   readonly bodyHtml: string;
@@ -42,7 +43,15 @@ const actionRows = (action: MailAction) => {
 `;
 };
 
-export const layout = (appUrl: string, content: LayoutContent) => `<!doctype html>
+const brand = (appUrl: string | undefined) => {
+  const style = `font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:#141414;text-decoration:none;`;
+
+  return appUrl === undefined
+    ? `<span style="${style}">bober-artifacts</span>`
+    : `<a href="${escapeHtml(appUrl)}" style="${style}">bober-artifacts</a>`;
+};
+
+export const layout = (content: LayoutContent) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -55,7 +64,7 @@ export const layout = (appUrl: string, content: LayoutContent) => `<!doctype htm
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;">
 <tr><td align="center" style="padding:48px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
-<tr><td style="padding:0 0 40px;"><a href="${escapeHtml(appUrl)}" style="font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:#141414;text-decoration:none;">bober-artifacts</a></td></tr>
+<tr><td style="padding:0 0 40px;">${brand(content.appUrl)}</td></tr>
 <tr><td style="font-family:${FONT};font-size:26px;line-height:32px;font-weight:700;color:#141414;padding:0 0 16px;word-break:break-word;">${escapeHtml(content.headline)}</td></tr>
 <tr><td style="font-family:${FONT};font-size:15px;line-height:24px;color:#3a3a3a;padding:0 0 28px;">${content.bodyHtml}</td></tr>
 ${content.action === undefined ? "" : actionRows(content.action)}<tr><td style="font-family:${FONT};font-size:12px;line-height:18px;color:#6b6b6b;">${escapeHtml(content.finePrint)}</td></tr>

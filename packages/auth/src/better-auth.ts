@@ -97,7 +97,7 @@ const makeAuth = Effect.gen(function* () {
     function* (email: string, code: string) {
       if (!(yield* maySignIn(email))) return;
 
-      yield* mailer.send({ to: { email }, ...signInCode({ email, code, appUrl: appOrigin }) });
+      yield* mailer.send({ to: { email }, ...signInCode({ email, code }) });
     },
     Effect.catchCause((cause) => Effect.logError("sign-in code mail failed", cause)),
   );
