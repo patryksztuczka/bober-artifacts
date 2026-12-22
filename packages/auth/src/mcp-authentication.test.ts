@@ -5,7 +5,7 @@ import { Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 
 import { Auth } from "./better-auth.ts";
-import { McpAuthenticationLayer } from "./mcp-authentication.ts";
+import { McpAuthentication } from "./mcp-authentication.ts";
 import {
   APP_ORIGIN,
   AuthTestLayer,
@@ -103,7 +103,7 @@ const serve = Effect.gen(function* () {
       "/api/mcp",
       Effect.map(CurrentUser, ({ email }) => HttpServerResponse.text(email)),
     ).pipe(
-      Layer.provide(McpAuthenticationLayer),
+      Layer.provide(McpAuthentication.layer),
       Layer.provide(Layer.succeed(Auth, auth)),
       Layer.provide(HttpServer.layerServices),
     ),
@@ -121,7 +121,7 @@ const serve = Effect.gen(function* () {
   };
 });
 
-describe("McpAuthenticationLayer", () => {
+describe("McpAuthentication", () => {
   it.effect("points a client without a token at the resource metadata", () =>
     Effect.gen(function* () {
       const response = yield* (yield* serve)();

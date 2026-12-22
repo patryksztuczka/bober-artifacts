@@ -10,7 +10,7 @@ The app shows the address to use under **Connect an AI assistant**. In Claude Co
 claude mcp add --transport http bober-artifacts https://artifacts.example.com/api/mcp
 ```
 
-Then type `/mcp` and choose the server to sign in. In another assistant, add a remote MCP server or a custom connector with the same address. The assistant must support the MCP revision of 2026-07-28; one that knows only older revisions cannot connect.
+Then type `/mcp` and choose the server to sign in. In another assistant, add a remote MCP server or a custom connector with the same address. It must support remote MCP servers over HTTP with OAuth sign-in.
 
 The app opens in your browser. Sign in if you are not signed in, check which assistant is asking, and choose **Allow**. Choose **Deny** and it gets nothing. The request works for 10 minutes; if it expired, start again from the assistant.
 

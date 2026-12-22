@@ -33,7 +33,7 @@ const challenge = (resource: string, message: string) =>
 
 const unavailable = Effect.succeed(jsonRpcError(503, AUTHENTICATION_UNAVAILABLE));
 
-export const McpAuthenticationLayer = HttpRouter.middleware<{ provides: CurrentUser }>()(
+export const McpAuthentication = HttpRouter.middleware<{ provides: CurrentUser }>()(
   Effect.gen(function* () {
     const { resource, accessTokenUserOf } = (yield* Auth).mcpResourceServer;
 
@@ -60,4 +60,4 @@ export const McpAuthenticationLayer = HttpRouter.middleware<{ provides: CurrentU
         );
       });
   }),
-).layer;
+);

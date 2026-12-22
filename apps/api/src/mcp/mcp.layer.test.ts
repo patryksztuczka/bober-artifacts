@@ -38,6 +38,7 @@ const ArtifactsServiceFake = Layer.mock(ArtifactsService)({
   list: (user) => Effect.succeed([ownedBy(user)]),
   get: (_user, { id }) => Effect.fail(new ArtifactNotFoundError({ id })),
   publish: (user) => Effect.succeed(ownedBy(user)),
+  remove: () => Effect.void,
 });
 
 const AuthWithAccessTokens = Layer.mock(Auth)({
@@ -105,6 +106,66 @@ const listTools = (authorization?: string) => mcpRequest("tools/list", {}, autho
 
 const callTool = (name: string, args: { readonly [key: string]: Json }) =>
   mcpRequest("tools/call", { name, arguments: args }, "Bearer olga-token");
+
+const sessionRequest = (
+  message: {
+    readonly id?: number | string;
+    readonly method: string;
+    readonly params?: { readonly [key: string]: Json };
+  },
+  {
+    revision,
+    anonymous = false,
+  }: {
+    readonly revision?: string;
+    readonly anonymous?: boolean;
+  } = {},
+) =>
+  new Request(RESOURCE, {
+    method: "POST",
+    headers: {
+      accept: "application/json, text/event-stream",
+      "content-type": "application/json",
+      ...(anonymous ? undefined : { authorization: "Bearer olga-token" }),
+      ...(revision === undefined ? undefined : { "mcp-protocol-version": revision }),
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", ...message }),
+  });
+
+const initialize = (revision: string) =>
+  sessionRequest({
+    id: 1,
+    method: "initialize",
+    params: {
+      protocolVersion: revision,
+      capabilities: {},
+      clientInfo: { name: "test", version: "1.0.0" },
+    },
+  });
+
+const Initialized = Schema.Struct({
+  result: Schema.Struct({
+    protocolVersion: Schema.String,
+    capabilities: Schema.Struct({ tools: Schema.optional(Schema.Unknown) }),
+    serverInfo: Schema.Struct({ name: Schema.String }),
+  }),
+});
+
+const ToolOutputs = Schema.Struct({
+  result: Schema.Struct({
+    tools: Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        outputSchema: Schema.optional(Schema.Struct({ type: Schema.Literal("object") })),
+      }),
+    ),
+  }),
+});
+
+const MethodError = Schema.Struct({
+  id: Schema.Finite,
+  error: Schema.Struct({ code: Schema.Finite }),
+});
 
 const JsonRpcError = Schema.Struct({
   error: Schema.Struct({ code: Schema.Finite, message: Schema.String }),
@@ -268,6 +329,181 @@ describe("McpLayer", () => {
       );
 
       assert.strictEqual(error.id, artifactId);
+    }),
+  );
+
+  describe.each(["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"])(
+    "for an assistant that speaks %s",
+    (revision) => {
+      it.effect("agrees on that revision without starting a session", () =>
+        Effect.gen(function* () {
+          const handler = yield* serve;
+
+          const response = yield* send(handler, initialize(revision));
+          const { result } = yield* read(Initialized, response);
+
+          assert.strictEqual(response.status, 200);
+          assert.isNull(response.headers.get("mcp-session-id"));
+          assert.strictEqual(result.protocolVersion, revision);
+          assert.strictEqual(result.serverInfo.name, "bober-artifacts");
+          assert.isDefined(result.capabilities.tools);
+        }),
+      );
+
+      it.effect("runs a tool for the Current User the access token names", () =>
+        Effect.gen(function* () {
+          const handler = yield* serve;
+
+          const { result } = yield* read(
+            ToolResult(ArtifactList),
+            yield* send(
+              handler,
+              sessionRequest(
+                { id: 2, method: "tools/call", params: { name: "listArtifacts", arguments: {} } },
+                { revision },
+              ),
+            ),
+          );
+
+          assert.deepStrictEqual(
+            result.structuredContent.artifacts.map(({ title }) => title),
+            [ArtifactTitle.make("owned by olga@acme.com")],
+          );
+        }),
+      );
+    },
+  );
+
+  it.effect("offers its latest session revision to an assistant that asks for an unknown one", () =>
+    Effect.gen(function* () {
+      const handler = yield* serve;
+
+      const { result } = yield* read(Initialized, yield* send(handler, initialize("2023-01-01")));
+
+      assert.strictEqual(result.protocolVersion, "2025-11-25");
+    }),
+  );
+
+  it.effect("lists the tools when an older assistant names no revision", () =>
+    Effect.gen(function* () {
+      const handler = yield* serve;
+
+      const { result } = yield* read(
+        ToolList,
+        yield* send(handler, sessionRequest({ id: 2, method: "tools/list" })),
+      );
+
+      assert.include(
+        result.tools.map((tool) => tool.name),
+        "publishArtifact",
+      );
+    }),
+  );
+
+  it.effect("describes only object outputs to an older assistant", () =>
+    Effect.gen(function* () {
+      const handler = yield* serve;
+
+      const { result } = yield* read(
+        ToolOutputs,
+        yield* send(handler, sessionRequest({ id: 2, method: "tools/list" })),
+      );
+
+      assert.deepStrictEqual(
+        result.tools.filter((tool) => tool.outputSchema === undefined).map((tool) => tool.name),
+        ["removeArtifact"],
+      );
+    }),
+  );
+
+  it.effect("leaves out the structured content of a tool that returns nothing", () =>
+    Effect.gen(function* () {
+      const handler = yield* serve;
+
+      const { result } = yield* read(
+        ToolResult(Schema.optional(Schema.Never)),
+        yield* send(
+          handler,
+          sessionRequest({
+            id: 2,
+            method: "tools/call",
+            params: { name: "removeArtifact", arguments: { id: artifactId } },
+          }),
+        ),
+      );
+
+      assert.isFalse(result.isError ?? false);
+    }),
+  );
+
+  it.effect("accepts a notification and answers a ping from an older assistant", () =>
+    Effect.gen(function* () {
+      const handler = yield* serve;
+
+      const notified = yield* send(
+        handler,
+        sessionRequest({ method: "notifications/initialized" }),
+      );
+
+      const pinged = yield* send(handler, sessionRequest({ id: "ping-1", method: "ping" }));
+
+      assert.strictEqual(notified.status, 202);
+      assert.deepStrictEqual(yield* Effect.promise(() => pinged.json()), {
+        jsonrpc: "2.0",
+        id: "ping-1",
+        result: {},
+      });
+    }),
+  );
+
+  it.effect("tells an older assistant about an unknown method in a JSON-RPC error", () =>
+    Effect.gen(function* () {
+      const handler = yield* serve;
+
+      const response = yield* send(handler, sessionRequest({ id: 7, method: "prompts/list" }));
+      const { id, error } = yield* read(MethodError, response);
+
+      assert.strictEqual(response.status, 200);
+      assert.strictEqual(id, 7);
+      assert.strictEqual(error.code, -32601);
+    }),
+  );
+
+  it.effect("refuses a body that is not one JSON-RPC request", () =>
+    Effect.gen(function* () {
+      const handler = yield* serve;
+
+      const response = yield* send(
+        handler,
+        new Request(RESOURCE, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: "Bearer olga-token" },
+          body: "[]",
+        }),
+      );
+
+      assert.strictEqual(response.status, 400);
+    }),
+  );
+
+  it.effect("challenges an older assistant that sends no access token", () =>
+    Effect.gen(function* () {
+      const handler = yield* serve;
+
+      const responses = yield* Effect.forEach(
+        [
+          { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } },
+          { id: 2, method: "ping" },
+          { method: "notifications/initialized" },
+        ],
+        (message) => send(handler, sessionRequest(message, { anonymous: true })),
+      );
+
+      assert.deepStrictEqual(
+        responses.map((response) => response.status),
+        [401, 401, 401],
+      );
+      assert.include(responses[0]?.headers.get("www-authenticate") ?? "", "resource_metadata=");
     }),
   );
 });
