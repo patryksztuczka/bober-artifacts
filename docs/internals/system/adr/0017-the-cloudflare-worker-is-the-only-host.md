@@ -11,7 +11,7 @@ One Worker, `apps/infra/src/worker.ts`, serves the api, the MCP endpoint, the bu
 - Code in `apps/api` and the packages runs on workerd: web-standard APIs, no long-lived process, no file system, 128 MB of memory per isolate. File bodies are streamed where they can be.
 - Recurring work would need a Cron Trigger. There is none yet.
 - Moving off Cloudflare means a new adapter for the store, the blobs and the mail, and a new composition root. The ports in `packages/core` are what makes that possible.
-- Both hostnames must belong to a zone in the account that runs the Worker. The Worker has no `workers.dev` address.
+- The two hostnames are either custom domains on zones of the account that runs the Worker, or two `workers.dev` addresses of that account. A Worker has only one `workers.dev` address, so there the content address belongs to a second Worker, `apps/infra/src/content-worker.ts`, which passes each request on to the first through a service binding and decides nothing itself. `hostingOf` in `packages/core/src/installation/hosting.ts` picks between the two and refuses a mix.
 
 ## Considered options
 

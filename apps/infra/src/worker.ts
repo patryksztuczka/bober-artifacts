@@ -13,6 +13,8 @@ import { Random } from "alchemy/Random";
 import { Config, Effect, Layer } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { configuredHosting, WORKERS_DEV } from "./hosting.ts";
+
 interface AssetsBinding {
   readonly fetch: (request: Request) => Promise<Response>;
 }
@@ -42,10 +44,11 @@ const settings = Effect.gen(function* () {
 
   if (yield* Alchemy.ALCHEMY_DEV) return base;
 
-  const app = yield* Config.URL("APP_ORIGIN");
-  const content = yield* Config.URL("CONTENT_ORIGIN");
+  const hosting = yield* configuredHosting;
 
-  return { ...base, domain: { name: app.hostname, aliases: [content.hostname] } };
+  return hosting.kind === "zone"
+    ? { ...base, domain: { name: hosting.appHost, aliases: [hosting.contentHost] } }
+    : { ...base, name: hosting.appWorker, workersDev: WORKERS_DEV };
 });
 
 export default class Api extends Cloudflare.Worker<Api>()(

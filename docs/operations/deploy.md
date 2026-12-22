@@ -9,7 +9,7 @@ One deploy creates one Worker on two hostnames, a D1 database, an R2 bucket and 
 - **A Cloudflare account on the Workers Paid plan.** On the free plan Cloudflare delivers mail only to addresses you verified by hand, so nobody else could sign in.
 - **R2 turned on** in the dashboard, under **Storage & databases > R2**. Cloudflare asks for a payment method even while you stay inside the free allowance.
 - **A domain in that account**, with its DNS on Cloudflare.
-- **Two hostnames** under it that nothing uses yet: one for the app, such as `artifacts.example.com`, and one for artifact content, such as `artifacts-content.example.com`. They must differ, because an artifact's code must not run on the app's address (Artifacts ADR 0001). The deploy creates their DNS records and certificates. A name one level below the domain is covered by Cloudflare's free certificate; `a.b.example.com` is not.
+- **Two hostnames** under it that nothing uses yet: one for the app, such as `artifacts.example.com`, and one for artifact content, such as `artifacts-content.example.com`. They must differ, because an artifact's code must not run on the app's address (Artifacts ADR 0001). The deploy creates their DNS records and certificates. A name one level below the domain is covered by Cloudflare's free certificate; `a.b.example.com` is not. Two `workers.dev` addresses of your account work too, such as `https://artifacts.acme.workers.dev` and `https://artifacts-content.acme.workers.dev`: the first part names the Worker, so no other Worker in the account may have that name. The sender still needs a domain of your own.
 - **Node 26.13.0 and pnpm 11.28.9** on the machine you deploy from.
 
 ## 1. Let the domain send mail

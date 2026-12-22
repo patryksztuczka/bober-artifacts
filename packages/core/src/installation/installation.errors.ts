@@ -17,3 +17,12 @@ export class SharedOriginError extends Schema.TaggedError<
     return `APP_ORIGIN and CONTENT_ORIGIN are both on ${this.host}; artifact content needs a hostname of its own`;
   }
 }
+
+export class UnsupportedHostnamesError extends Schema.TaggedError<
+  UnsupportedHostnamesError,
+  { readonly brand: unique symbol }
+>()("UnsupportedHostnamesError", { hostnames: Schema.Array(Schema.String) }) {
+  override get message(): string {
+    return `APP_ORIGIN and CONTENT_ORIGIN name ${this.hostnames.join(" and ")}; use two hostnames on your own domains, or two <worker>.<account>.workers.dev addresses of the same account`;
+  }
+}
